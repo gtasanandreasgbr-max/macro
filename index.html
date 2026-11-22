@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerador de Macro AHK - Gravador Visual para Windows</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              950: '#0a0f1a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Estilização personalizada da barra de rolagem para o tema escuro */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    /* Animação pulsante para indicador de gravação */
+    @keyframes pulse-red {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.15); }
+    }
+    .recording-dot {
+      animation: pulse-red 1.2s infinite ease-in-out;
+    }
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast / Notificação Flutuante (Substitui alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Gerador de Macro AHK</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Windows</span>
+          </div>
+          <p class="text-xs text-slate-400">Grave movimentos e cliques no navegador e baixe seu script <code class="text-emerald-400">.ahk</code> pronto</p>
+        </div>
+      </div>
+
+      <!-- Botões de Ação Principais no Topo -->
+      <div class="flex items-center gap-2.5">
+        <button id="btn-help-modal" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="hidden sm:inline">Como usar no PC</span>
+        </button>
+
+        <button id="btn-download-top" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-sm font-semibold shadow-lg shadow-emerald-600/25 transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span>Baixar Arquivo .ahk</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Coluna Esquerda: Painel de Captura + Adição Manual (7 colunas no desktop) -->
+    <div class="lg:col-span-7 flex flex-col gap-6">
+
+      <!-- Card 1: Área Interativa de Gravação -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              Painel de Captura de Tela
+            </h2>
+            <p id="capture-mode-desc" class="text-xs text-slate-400 mt-0.5">Representa proporcionalmente o monitor real do seu Windows.</p>
+          </div>
+
+          <!-- Configuração da Resolução do Monitor -->
+          <div class="flex items-center gap-2 bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-1.5">
+            <span class="text-xs text-slate-400 font-medium">Tela PC:</span>
+            <input id="screen-width" type="number" min="320" max="15360" value="1920" title="Largura da tela em pixels"
+              class="w-16 bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-center text-white focus:outline-none focus:border-emerald-500">
+            <span class="text-xs text-slate-500">×</span>
+            <input id="screen-height" type="number" min="240" max="8640" value="1080" title="Altura da tela em pixels"
+              class="w-16 bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-center text-white focus:outline-none focus:border-emerald-500">
+            <button id="btn-detect-res" type="button" title="Detectar resolução atual do monitor"
+              class="text-xs px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-medium transition">
+              Auto
+            </button>
+          </div>
+        </div>
+
+        <!-- Seletor de Modo de Captura (Tela do PC vs Navegador) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+          <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800" role="group" aria-label="Modo de captura de tela">
+            <button id="btn-mode-browser" type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow transition">
+              Navegador (Grade Local)
+            </button>
+            <button id="btn-mode-pc" type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+              Tela do PC (Capturar Tela)
+            </button>
+          </div>
+
+          <div id="pc-share-controls" class="hidden flex flex-wrap items-center gap-2">
+            <button id="btn-switch-share" type="button"
+              class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 text-xs font-medium transition">
+              Capturar / Trocar Tela
+            </button>
+            <button id="btn-stop-share" type="button"
+              class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 text-xs font-medium transition">
+              Parar Compartilhamento
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Controles de Gravação -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-start-record" type="button"
+              class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-rose-600/20 transition flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              Gravar Movimentos/Cliques
+            </button>
+
+            <button id="btn-stop-record" type="button" disabled
+              class="px-4 py-2 rounded-xl bg-slate-800 text-slate-400 disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:bg-slate-700 enabled:text-white text-xs sm:text-sm font-semibold border border-slate-700 transition flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-sm bg-current"></span>
+              Parar Gravação
+            </button>
+
+            <button id="btn-preview-replay" type="button"
+              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs sm:text-sm font-medium border border-slate-700 transition flex items-center gap-1.5" title="Simular visualmente o trajeto gravado na tela">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              Simular
+            </button>
+          </div>
+
+          <!-- Opções de Captura -->
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+            <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="chk-record-moves" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-emerald-500 focus:ring-emerald-500">
+              <span>Capturar trajeto</span>
+            </label>
+            <div class="flex items-center gap-1.5" title="Intervalo mínimo entre pontos de movimento para evitar excesso de linhas">
+              <span class="text-slate-400">Amostra:</span>
+              <select id="sample-interval" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none">
+                <option value="30">30 ms (Suave)</option>
+                <option value="60" selected>60 ms (Padrão)</option>
+                <option value="120">120 ms (Leve)</option>
+                <option value="250">250 ms (Econômico)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wrapper Responsivo do Canvas -->
+        <div class="relative w-full rounded-xl overflow-hidden border-2 border-slate-800 bg-slate-950 shadow-inner group" id="canvas-wrapper">
+          <!-- Badge de Status no Canto Superior Esquerdo -->
+          <div id="recording-badge" class="hidden absolute top-3 left-3 z-10 px-3 py-1 rounded-full bg-rose-600/90 backdrop-blur-sm text-white text-xs font-semibold flex items-center gap-2 shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-white recording-dot"></span>
+            GRAVANDO... Mova e clique aqui dentro
+          </div>
+
+          <!-- Coordenadas em Tempo Real no Canto Superior Direito -->
+          <div class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 text-[11px] font-mono text-emerald-400 pointer-events-none">
+            PC: <span id="live-coords">X: 0, Y: 0</span>
+          </div>
+
+          <!-- Canvas Interativo -->
+          <canvas id="capture-canvas" class="w-full block cursor-crosshair"></canvas>
+          <!-- Elemento de vídeo oculto para transmitir a captura da tela do PC ao canvas -->
+          <video id="screen-share-video" class="hidden" playsinline autoplay muted></video>
+
+          <!-- Dica no rodapé do canvas -->
+          <div class="bg-slate-900/95 border-t border-slate-800/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Clique com botão <strong class="text-slate-200">Esquerdo</strong>, <strong class="text-slate-200">Direito</strong> ou <strong class="text-slate-200">Meio</strong> dentro da grade acima.</span>
+            <button id="btn-clear-canvas-visual" type="button" class="text-slate-400 hover:text-white underline">Limpar rastro visual</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Adição Manual de Ações -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-white">Adicionar Ação Manualmente</h2>
+            <p class="text-xs text-slate-400">Insira coordenadas exatas, cliques, teclas ou tempos de espera.</p>
+          </div>
+        </div>
+
+        <!-- Botões Rápidos -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <button type="button" data-quick-action="leftClick"
+            class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 hover:border-emerald-500/50 border border-slate-700 text-xs font-medium text-slate-200 flex flex-col items-center justify-center gap-1.5 transition">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono text-[11px]">Clique Esq.</span>
+            <span>Botão Esquerdo</span>
+          </button>
+
+          <button type="button" data-quick-action="rightClick"
+            class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 hover:border-amber-500/50 border border-slate-700 text-xs font-medium text-slate-200 flex flex-col items-center justify-center gap-1.5 transition">
+            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 font-mono text-[11px]">Clique Dir.</span>
+            <span>Botão Direito</span>
+          </button>
+
+          <button type="button" data-quick-action="move"
+            class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 hover:border-sky-500/50 border border-slate-700 text-xs font-medium text-slate-200 flex flex-col items-center justify-center gap-1.5 transition">
+            <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 font-mono text-[11px]">Move (X,Y)</span>
+            <span>Mover Cursor</span>
+          </button>
+
+          <button type="button" data-quick-action="key"
+            class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 hover:border-purple-500/50 border border-slate-700 text-xs font-medium text-slate-200 flex flex-col items-center justify-center gap-1.5 transition">
+            <span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-400 font-mono text-[11px]">Send Key</span>
+            <span>Pressionar Tecla</span>
+          </button>
+
+          <button type="button" data-quick-action="sleep"
+            class="col-span-2 sm:col-span-1 p-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 hover:border-slate-500 border border-slate-700 text-xs font-medium text-slate-200 flex flex-col items-center justify-center gap-1.5 transition">
+            <span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-mono text-[11px]">Sleep (ms)</span>
+            <span>Pausa / Espera</span>
+          </button>
+        </div>
+
+        <!-- Formulário Contextual para Nova Ação -->
+        <form id="manual-action-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 items-end">
+          <div class="sm:col-span-4">
+            <label for="manual-type" class="block text-xs font-medium text-slate-400 mb-1">Tipo de Ação</label>
+            <select id="manual-type" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="leftClick">Clique Esquerdo (Left)</option>
+              <option value="rightClick">Clique Direito (Right)</option>
+              <option value="middleClick">Clique Meio (Middle)</option>
+              <option value="doubleClick">Duplo Clique Esquerdo</option>
+              <option value="move">Mover Mouse (X, Y)</option>
+              <option value="key">Pressionar Tecla</option>
+              <option value="sleep">Pausa / Espera (ms)</option>
+            </select>
+          </div>
+
+          <!-- Campos dinâmicos X e Y -->
+          <div id="field-coords" class="sm:col-span-5 grid grid-cols-2 gap-2">
+            <div>
+              <label for="manual-x" class="block text-xs font-medium text-slate-400 mb-1">Posição X</label>
+              <input id="manual-x" type="number" value="500" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label for="manual-y" class="block text-xs font-medium text-slate-400 mb-1">Posição Y</label>
+              <input id="manual-y" type="number" value="500" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+
+          <!-- Campo dinâmico de Tecla -->
+          <div id="field-key" class="hidden sm:col-span-5">
+            <label for="manual-key" class="block text-xs font-medium text-slate-400 mb-1">Tecla ou Texto</label>
+            <div class="flex gap-1.5">
+              <input id="manual-key" type="text" value="Enter" placeholder="Ex: Enter, Space, F1, w, a, s, d"
+                class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+              <select id="preset-keys" title="Atalhos comuns" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-300 focus:outline-none">
+                <option value="">Atalhos...</option>
+                <option value="Enter">Enter</option>
+                <option value="Space">Space</option>
+                <option value="Tab">Tab</option>
+                <option value="Escape">Esc</option>
+                <option value="F1">F1</option>
+                <option value="F5">F5</option>
+                <option value="w">W</option>
+                <option value="a">A</option>
+                <option value="s">S</option>
+                <option value="d">D</option>
+                <option value="e">E</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Campo dinâmico de Tempo (Sleep) -->
+          <div id="field-sleep" class="hidden sm:col-span-5">
+            <label for="manual-sleep" class="block text-xs font-medium text-slate-400 mb-1">Tempo em milissegundos (1000ms = 1s)</label>
+            <input id="manual-sleep" type="number" min="1" max="3600000" value="500"
+              class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+          </div>
+
+          <div class="sm:col-span-3">
+            <button type="submit"
+              class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shadow-md shadow-emerald-600/20">
+              + Adicionar
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Coluna Direita: Configurações, Lista de Ações e Código .AHK (5 colunas no desktop) -->
+    <div class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- Card 3: Configurações do Macro -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+        <h2 class="text-base font-semibold text-white">Configurações do Script AHK</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Versão do AutoHotkey -->
+          <div>
+            <label for="cfg-version" class="block text-xs font-medium text-slate-400 mb-1">Versão do AutoHotkey</label>
+            <select id="cfg-version" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <option value="v2" selected>AutoHotkey v2.0 (Recomendado)</option>
+              <option value="v1">AutoHotkey v1.1 (Clássico)</option>
+            </select>
+          </div>
+
+          <!-- Tecla de Atalho Iniciar -->
+          <div>
+            <label for="cfg-start-hotkey" class="block text-xs font-medium text-slate-400 mb-1">Tecla para Iniciar Macro</label>
+            <select id="cfg-start-hotkey" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-emerald-400 focus:outline-none focus:border-emerald-500">
+              <option value="F6" selected>F6</option>
+              <option value="F7">F7</option>
+              <option value="F8">F8</option>
+              <option value="F9">F9</option>
+              <option value="^j">Ctrl + J (^j)</option>
+              <option value="^m">Ctrl + M (^m)</option>
+              <option value="!1">Alt + 1 (!1)</option>
+            </select>
+          </div>
+
+          <!-- Tecla de Emergência Parar -->
+          <div>
+            <label for="cfg-stop-hotkey" class="block text-xs font-medium text-slate-400 mb-1">Tecla de Emergência (Parar/Sair)</label>
+            <select id="cfg-stop-hotkey" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-rose-400 focus:outline-none focus:border-emerald-500">
+              <option value="Esc" selected>Esc (Fecha o Script)</option>
+              <option value="F12">F12 (Fecha o Script)</option>
+              <option value="^q">Ctrl + Q (Fecha o Script)</option>
+              <option value="Pause">Pause/Break</option>
+            </select>
+          </div>
+
+          <!-- Repetições (Loop) -->
+          <div>
+            <label for="cfg-loop-mode" class="block text-xs font-medium text-slate-400 mb-1">Repetição (Loop)</label>
+            <div class="flex gap-1.5">
+              <select id="cfg-loop-mode" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option value="1" selected>1 vez (Sem loop)</option>
+                <option value="custom">Repetir X vezes</option>
+                <option value="infinite">Infinito (até parar)</option>
+              </select>
+              <input id="cfg-loop-count" type="number" min="2" max="999999" value="5"
+                class="hidden w-20 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+
+          <!-- Velocidade de Execução -->
+          <div class="sm:col-span-2">
+            <div class="flex justify-between text-xs mb-1">
+              <label for="cfg-speed" class="font-medium text-slate-400">Velocidade das Pausas (Multiplicador)</label>
+              <span id="cfg-speed-label" class="font-mono text-emerald-400 font-semibold">1.0x (Normal)</span>
+            </div>
+            <input id="cfg-speed" type="range" min="0.25" max="3" step="0.25" value="1"
+              class="w-full accent-emerald-500 cursor-pointer">
+            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>0.25x (Lento)</span>
+              <span>1.0x (Original)</span>
+              <span>2.0x (Rápido)</span>
+              <span>3.0x (Turbo)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 4: Sequência de Ações Gravadas (Editável) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-semibold text-white">Sequência de Ações</h2>
+            <span id="actions-count" class="px-2 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-optimize-moves" type="button" title="Remove movimentos intermediários redundantes mantendo cliques e pausas"
+              class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 transition">
+              Simplificar
+            </button>
+            <button id="btn-clear-actions" type="button"
+              class="text-xs px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition">
+              Limpar Tudo
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista rolável de ações -->
+        <div id="actions-list" class="max-h-60 overflow-y-auto flex flex-col gap-1.5 pr-1">
+          <!-- Preenchido via JS -->
+        </div>
+      </section>
+
+      <!-- Card 5: Visualização do Código .AHK e Download -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-white">Código Gerado (<code class="text-emerald-400">meu_macro.ahk</code>)</h2>
+            <p class="text-xs text-slate-400">Atualizado em tempo real conforme suas edições.</p>
+          </div>
+          <button id="btn-copy-code" type="button"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            Copiar Código
+          </button>
+        </div>
+
+        <pre id="ahk-code-preview" class="w-full max-h-64 overflow-auto bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs font-mono text-emerald-300 leading-relaxed select-all"></pre>
+
+        <button id="btn-download-bottom" type="button"
+          class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] text-white text-sm font-bold shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Baixar Arquivo meu_macro.ahk
+        </button>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Modal de Instruções: Como rodar no Windows -->
+  <div id="help-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          Como rodar o macro no Windows
+        </h3>
+        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <ol class="space-y-3 text-sm text-slate-300 list-decimal list-inside">
+        <li class="leading-relaxed">
+          <strong class="text-white">Instale o AutoHotkey (apenas 1 vez):</strong> Acesse <span class="text-emerald-400 font-mono">autohotkey.com</span> e instale a versão <strong>v2.0</strong> (ou v1.1, conforme selecionou aqui).
+        </li>
+        <li class="leading-relaxed">
+          <strong class="text-white">Baixe o seu arquivo:</strong> Clique em <strong>Baixar Arquivo .ahk</strong> nesta página para salvar o <code class="text-emerald-400">meu_macro.ahk</code> no seu computador.
+        </li>
+        <li class="leading-relaxed">
+          <strong class="text-white">Ative o macro no PC:</strong> Dê um <strong>duplo clique</strong> no arquivo <code class="text-emerald-400">meu_macro.ahk</code> baixado. Um ícone verde com a letra <strong class="text-emerald-400">H</strong> aparecerá perto do relógio do Windows.
+        </li>
+        <li class="leading-relaxed">
+          <strong class="text-white">Execute e pare quando quiser:</strong> Pressione a tecla de início (padrão <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-emerald-400">F6</kbd>) para rodar o macro e <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-xs font-mono text-rose-400">Esc</kbd> a qualquer momento para encerrá-lo.
+        </li>
+      </ol>
+
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
+        <strong>Dica:</strong> Se precisar usar o macro dentro de um programa ou jogo aberto como Administrador, clique com o botão direito no arquivo <code>.ahk</code> e escolha <em>"Run as administrator"</em>.
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button id="btn-ok-modal" type="button" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+          Entendi!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Gerador de Macro AHK - Lógica Principal
+     * Tudo encapsulado em um único arquivo para funcionamento imediato e offline.
+     */
+    (function () {
+      // Estado global da aplicação
+      const state = {
+        actions: [],
+        isRecording: false,
+        lastEventTime: 0,
+        lastMoveSampleTime: 0,
+        captureMode: 'browser', // 'browser' | 'pc'
+        screenStream: null,
+        isScreenSharing: false,
+        renderLoopId: null,
+        screenWidth: window.screen.width || 1920,
+        screenHeight: window.screen.height || 1080,
+        visualTrail: [], // Pontos normalizados (0..1) para desenhar no canvas
+        visualClicks: [], // Cliques normalizados (0..1) para desenhar marcadores
+        replayIndex: -1,
+        replayTimer: null
+      };
+
+      // Referências aos elementos do DOM
+      const dom = {
+        screenWidth: document.getElementById('screen-width'),
+        screenHeight: document.getElementById('screen-height'),
+        btnDetectRes: document.getElementById('btn-detect-res'),
+        captureModeDesc: document.getElementById('capture-mode-desc'),
+        btnModeBrowser: document.getElementById('btn-mode-browser'),
+        btnModePc: document.getElementById('btn-mode-pc'),
+        pcShareControls: document.getElementById('pc-share-controls'),
+        btnSwitchShare: document.getElementById('btn-switch-share'),
+        btnStopShare: document.getElementById('btn-stop-share'),
+        screenShareVideo: document.getElementById('screen-share-video'),
+        btnStartRecord: document.getElementById('btn-start-record'),
+        btnStopRecord: document.getElementById('btn-stop-record'),
+        btnPreviewReplay: document.getElementById('btn-preview-replay'),
+        chkRecordMoves: document.getElementById('chk-record-moves'),
+        sampleInterval: document.getElementById('sample-interval'),
+        recordingBadge: document.getElementById('recording-badge'),
+        liveCoords: document.getElementById('live-coords'),
+        canvasWrapper: document.getElementById('canvas-wrapper'),
+        canvas: document.getElementById('capture-canvas'),
+        btnClearCanvasVisual: document.getElementById('btn-clear-canvas-visual'),
+
+        // Formulário Manual
+        manualForm: document.getElementById('manual-action-form'),
+        manualType: document.getElementById('manual-type'),
+        manualX: document.getElementById('manual-x'),
+        manualY: document.getElementById('manual-y'),
+        manualKey: document.getElementById('manual-key'),
+        presetKeys: document.getElementById('preset-keys'),
+        manualSleep: document.getElementById('manual-sleep'),
+        fieldCoords: document.getElementById('field-coords'),
+        fieldKey: document.getElementById('field-key'),
+        fieldSleep: document.getElementById('field-sleep'),
+
+        // Configurações
+        cfgVersion: document.getElementById('cfg-version'),
+        cfgStartHotkey: document.getElementById('cfg-start-hotkey'),
+        cfgStopHotkey: document.getElementById('cfg-stop-hotkey'),
+        cfgLoopMode: document.getElementById('cfg-loop-mode'),
+        cfgLoopCount: document.getElementById('cfg-loop-count'),
+        cfgSpeed: document.getElementById('cfg-speed'),
+        cfgSpeedLabel: document.getElementById('cfg-speed-label'),
+
+        // Lista e Código
+        actionsCount: document.getElementById('actions-count'),
+        actionsList: document.getElementById('actions-list'),
+        btnOptimizeMoves: document.getElementById('btn-optimize-moves'),
+        btnClearActions: document.getElementById('btn-clear-actions'),
+        ahkCodePreview: document.getElementById('ahk-code-preview'),
+        btnCopyCode: document.getElementById('btn-copy-code'),
+        btnDownloadTop: document.getElementById('btn-download-top'),
+        btnDownloadBottom: document.getElementById('btn-download-bottom'),
+
+        // Modal & Toast
+        helpModal: document.getElementById('help-modal'),
+        btnHelpModal: document.getElementById('btn-help-modal'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        btnOkModal: document.getElementById('btn-ok-modal'),
+        toastContainer: document.getElementById('toast-container')
+      };
+
+      const ctx = dom.canvas.getContext('2d');
+
+      // Exibe notificações amigáveis (substitui alert())
+      function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-900/95 border-emerald-500/50 text-emerald-100',
+          info: 'bg-sky-900/95 border-sky-500/50 text-sky-100',
+          warning: 'bg-amber-900/95 border-amber-500/50 text-amber-100',
+          error: 'bg-rose-900/95 border-rose-500/50 text-rose-100'
+        };
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        dom.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      // Inicializa resolução detectada
+      function detectScreenResolution(notify = false) {
+        state.screenWidth = window.screen.width || 1920;
+        state.screenHeight = window.screen.height || 1080;
+        dom.screenWidth.value = state.screenWidth;
+        dom.screenHeight.value = state.screenHeight;
+        resizeCanvas();
+        if (notify) {
+          showToast(`Resolução detectada: ${state.screenWidth}x${state.screenHeight}`, 'info');
+        }
+      }
+
+      // Redimensiona o Canvas mantendo a proporção da tela configurada
+      function resizeCanvas() {
+        const containerWidth = dom.canvasWrapper.clientWidth;
+        const aspect = (state.screenHeight || 1080) / (state.screenWidth || 1920);
+        // Limita a altura para caber confortavelmente em celulares e desktops
+        const targetHeight = Math.max(220, Math.min(440, Math.round(containerWidth * aspect)));
+
+        const dpr = window.devicePixelRatio || 1;
+        dom.canvas.width = containerWidth * dpr;
+        dom.canvas.height = targetHeight * dpr;
+        dom.canvas.style.height = `${targetHeight}px`;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawCanvas();
+      }
+
+      // Alterna entre 'Navegador (Grade Local)' e 'Tela do PC (Capturar Tela)'
+      async function setCaptureMode(mode) {
+        state.captureMode = mode;
+
+        if (mode === 'browser') {
+          dom.btnModeBrowser.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow transition';
+          dom.btnModePc.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+          dom.pcShareControls.classList.add('hidden');
+          dom.captureModeDesc.textContent = 'Grade local do navegador mapeada proporcionalmente para o monitor do Windows.';
+          stopScreenSharing(false);
+          resizeCanvas();
+        } else {
+          dom.btnModePc.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow transition';
+          dom.btnModeBrowser.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+          dom.pcShareControls.classList.remove('hidden');
+          dom.captureModeDesc.textContent = 'Captura a tela/janela escolhida no PC para marcar coordenadas reais com precisão.';
+          if (!state.isScreenSharing) {
+            await startScreenSharing();
+          } else {
+            resizeCanvas();
+          }
+        }
+      }
+
+      // Inicia ou troca o compartilhamento de tela via getDisplayMedia
+      async function startScreenSharing() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          showToast('Seu navegador não suporta captura de tela (getDisplayMedia). Use o modo Navegador.', 'error');
+          return;
+        }
+
+        // Encerra stream anterior antes de abrir o seletor novamente
+        if (state.screenStream) {
+          state.screenStream.getTracks().forEach((track) => track.stop());
+          state.screenStream = null;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { cursor: 'always' },
+            audio: false
+          });
+
+          state.screenStream = stream;
+          state.isScreenSharing = true;
+          dom.screenShareVideo.srcObject = stream;
+
+          const videoTrack = stream.getVideoTracks()[0];
+          if (videoTrack) {
+            const settings = videoTrack.getSettings();
+            if (settings.width && settings.height) {
+              state.screenWidth = settings.width;
+              state.screenHeight = settings.height;
+              dom.screenWidth.value = state.screenWidth;
+              dom.screenHeight.value = state.screenHeight;
+            }
+            videoTrack.addEventListener('ended', () => {
+              stopScreenSharing(true);
+            });
+          }
+
+          await dom.screenShareVideo.play().catch(() => {});
+          resizeCanvas();
+          startVideoRenderLoop();
+          showToast(`Tela capturada (${state.screenWidth}×${state.screenHeight})! Clique onde deseja agir.`, 'success');
+        } catch (err) {
+          state.isScreenSharing = false;
+          resizeCanvas();
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+            showToast('Permissão de captura de tela negada ou cancelada.', 'warning');
+          } else {
+            showToast('Não foi possível iniciar a captura de tela neste ambiente.', 'error');
+          }
+        }
+      }
+
+      // Para o compartilhamento de tela
+      function stopScreenSharing(notify = true) {
+        if (state.renderLoopId) {
+          cancelAnimationFrame(state.renderLoopId);
+          state.renderLoopId = null;
+        }
+        if (state.screenStream) {
+          state.screenStream.getTracks().forEach((track) => track.stop());
+          state.screenStream = null;
+        }
+        state.isScreenSharing = false;
+        dom.screenShareVideo.srcObject = null;
+        drawCanvas();
+        if (notify) {
+          showToast('Compartilhamento de tela encerrado.', 'info');
+        }
+      }
+
+      // Atualiza o canvas continuamente enquanto a tela do PC está sendo transmitida
+      function startVideoRenderLoop() {
+        if (state.renderLoopId) cancelAnimationFrame(state.renderLoopId);
+        const tick = () => {
+          if (state.captureMode === 'pc' && state.isScreenSharing) {
+            drawCanvas();
+            state.renderLoopId = requestAnimationFrame(tick);
+          }
+        };
+        state.renderLoopId = requestAnimationFrame(tick);
+      }
+
+      // Desenha a grade, o rastro do mouse, os cliques e eventual simulação
+      function drawCanvas() {
+        const w = dom.canvas.clientWidth;
+        const h = dom.canvas.clientHeight;
+
+        // Fundo escuro ou frame da tela do PC capturada
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.captureMode === 'pc' && state.isScreenSharing && dom.screenShareVideo.readyState >= 2) {
+          const vw = dom.screenShareVideo.videoWidth || state.screenWidth;
+          const vh = dom.screenShareVideo.videoHeight || state.screenHeight;
+          if (vw && vh && (vw !== state.screenWidth || vh !== state.screenHeight)) {
+            state.screenWidth = vw;
+            state.screenHeight = vh;
+            dom.screenWidth.value = vw;
+            dom.screenHeight.value = vh;
+          }
+          ctx.drawImage(dom.screenShareVideo, 0, 0, w, h);
+          // Leve escurecimento para destacar traços e cliques sobre a imagem da tela
+          ctx.fillStyle = 'rgba(7, 11, 20, 0.22)';
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          // Grade de referência proporcional no modo navegador
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+          ctx.lineWidth = 1;
+          const cols = 12;
+          const rows = 8;
+          for (let i = 1; i < cols; i++) {
+            const x = (w / cols) * i;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          for (let j = 1; j < rows; j++) {
+            const y = (h / rows) * j;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+
+          // Mira central discreta
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.18)';
+          ctx.beginPath();
+          ctx.moveTo(w / 2 - 12, h / 2);
+          ctx.lineTo(w / 2 + 12, h / 2);
+          ctx.moveTo(w / 2, h / 2 - 12);
+          ctx.lineTo(w / 2, h / 2 + 12);
+          ctx.stroke();
+
+          // Marca d'água da resolução no centro
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.font = '600 18px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${state.screenWidth} × ${state.screenHeight}`, w / 2, h / 2);
+
+          if (state.captureMode === 'pc' && !state.isScreenSharing) {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+            ctx.font = '500 13px "Inter", sans-serif';
+            ctx.fillText('Clique em "Capturar / Trocar Tela" para exibir a tela do PC aqui', w / 2, h / 2 + 28);
+          }
+        }
+
+        // Desenha linha de trajeto gravado
+        if (state.visualTrail.length > 1) {
+          ctx.beginPath();
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+
+          state.visualTrail.forEach((pt, idx) => {
+            const px = pt.nx * w;
+            const py = pt.ny * h;
+            if (idx === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+
+        // Desenha marcadores de cliques
+        state.visualClicks.forEach((clk, index) => {
+          const cx = clk.nx * w;
+          const cy = clk.ny * h;
+
+          let color = '#10b981'; // Esquerdo (Verde)
+          if (clk.button === 'right') color = '#f59e0b'; // Direito (Âmbar)
+          if (clk.button === 'middle') color = '#38bdf8'; // Meio (Azul)
+
+          // Halo externo
+          ctx.beginPath();
+          ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+          ctx.fillStyle = color + '33';
+          ctx.fill();
+
+          // Ponto interno
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+
+          // Número do clique
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '600 10px "Inter", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`#${index + 1}`, cx + 8, cy - 6);
+        });
+
+        // Cursor virtual durante a simulação (Replay)
+        if (state.replayIndex >= 0 && state.replayIndex < state.actions.length) {
+          const act = state.actions[state.replayIndex];
+          if (typeof act.x === 'number' && typeof act.y === 'number') {
+            const rx = (act.x / state.screenWidth) * w;
+            const ry = (act.y / state.screenHeight) * h;
+
+            ctx.beginPath();
+            ctx.arc(rx, ry, 11, 0, Math.PI * 2);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(rx, ry, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+          }
+        }
+      }
+
+      // Converte coordenadas do Canvas para coordenadas reais da resolução do Windows
+      function mapCanvasToScreen(clientX, clientY) {
+        const rect = dom.canvas.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const screenX = Math.round(nx * state.screenWidth);
+        const screenY = Math.round(ny * state.screenHeight);
+        return { nx, ny, screenX, screenY };
+      }
+
+      // Registra pausa automática entre eventos durante a gravação
+      function appendElapsedSleep() {
+        const now = performance.now();
+        if (state.lastEventTime > 0) {
+          const delta = Math.round(now - state.lastEventTime);
+          if (delta >= 25) {
+            state.actions.push({
+              id: crypto.randomUUID(),
+              type: 'sleep',
+              ms: delta
+            });
+          }
+        }
+        state.lastEventTime = now;
+      }
+
+      // Inicia modo de gravação
+      function startRecording() {
+        if (state.isRecording) return;
+        state.isRecording = true;
+        state.lastEventTime = performance.now();
+        state.lastMoveSampleTime = 0;
+
+        dom.btnStartRecord.disabled = true;
+        dom.btnStartRecord.classList.add('opacity-50', 'cursor-not-allowed');
+        dom.btnStopRecord.disabled = false;
+        dom.recordingBadge.classList.remove('hidden');
+        dom.canvasWrapper.classList.add('border-rose-500/80');
+        dom.canvasWrapper.classList.remove('border-slate-800');
+
+        showToast('Gravação iniciada! Mova e clique dentro da área de captura.', 'info');
+      }
+
+      // Para modo de gravação
+      function stopRecording() {
+        if (!state.isRecording) return;
+        state.isRecording = false;
+
+        dom.btnStartRecord.disabled = false;
+        dom.btnStartRecord.classList.remove('opacity-50', 'cursor-not-allowed');
+        dom.btnStopRecord.disabled = true;
+        dom.recordingBadge.classList.add('hidden');
+        dom.canvasWrapper.classList.remove('border-rose-500/80');
+        dom.canvasWrapper.classList.add('border-slate-800');
+
+        renderAll();
+        showToast('Gravação finalizada! Veja a sequência gerada à direita.', 'success');
+      }
+
+      // Eventos de mouse/toque no Canvas
+      dom.canvas.addEventListener('pointermove', (e) => {
+        const { nx, ny, screenX, screenY } = mapCanvasToScreen(e.clientX, e.clientY);
+        dom.liveCoords.textContent = `X: ${screenX}, Y: ${screenY}`;
+
+        if (!state.isRecording || !dom.chkRecordMoves.checked) return;
+
+        const now = performance.now();
+        const minInterval = parseInt(dom.sampleInterval.value, 10) || 60;
+        if (now - state.lastMoveSampleTime < minInterval) return;
+
+        state.lastMoveSampleTime = now;
+        appendElapsedSleep();
+
+        state.actions.push({
+          id: crypto.randomUUID(),
+          type: 'move',
+          x: screenX,
+          y: screenY
+        });
+
+        state.visualTrail.push({ nx, ny });
+        drawCanvas();
+        renderActionsList();
+        renderAhkCode();
+      });
+
+      dom.canvas.addEventListener('pointerdown', (e) => {
+        // Evita menu de contexto nativo ao gravar clique direito no canvas
+        e.preventDefault();
+        const { nx, ny, screenX, screenY } = mapCanvasToScreen(e.clientX, e.clientY);
+        dom.liveCoords.textContent = `X: ${screenX}, Y: ${screenY}`;
+
+        // Atualiza também os inputs manuais para facilitar ajustes finos
+        dom.manualX.value = screenX;
+        dom.manualY.value = screenY;
+
+        if (!state.isRecording) return;
+
+        appendElapsedSleep();
+
+        let actionType = 'leftClick';
+        let buttonLabel = 'left';
+        if (e.button === 2) {
+          actionType = 'rightClick';
+          buttonLabel = 'right';
+        } else if (e.button === 1) {
+          actionType = 'middleClick';
+          buttonLabel = 'middle';
+        }
+
+        state.actions.push({
+          id: crypto.randomUUID(),
+          type: actionType,
+          x: screenX,
+          y: screenY
+        });
+
+        state.visualTrail.push({ nx, ny });
+        state.visualClicks.push({ nx, ny, button: buttonLabel });
+
+        drawCanvas();
+        renderActionsList();
+        renderAhkCode();
+      });
+
+      dom.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Simulação visual (Replay) dentro do Canvas
+      function runVisualReplay() {
+        if (state.actions.length === 0) {
+          showToast('Adicione ou grave algumas ações antes de simular.', 'warning');
+          return;
+        }
+        if (state.replayTimer) {
+          clearTimeout(state.replayTimer);
+          state.replayTimer = null;
+        }
+
+        let idx = 0;
+        const speed = parseFloat(dom.cfgSpeed.value) || 1;
+        showToast('Simulando trajeto no painel de captura...', 'info');
+
+        function step() {
+          if (idx >= state.actions.length) {
+            state.replayIndex = -1;
+            drawCanvas();
+            return;
+          }
+          state.replayIndex = idx;
+          const act = state.actions[idx];
+          drawCanvas();
+
+          let delay = 40;
+          if (act.type === 'sleep') {
+            delay = Math.max(15, Math.min(1500, Math.round(act.ms / speed)));
+          }
+          idx++;
+          state.replayTimer = setTimeout(step, delay);
+        }
+        step();
+      }
+
+      // Alterna campos visíveis no formulário de adição manual
+      function updateManualFormFields() {
+        const type = dom.manualType.value;
+        dom.fieldCoords.classList.add('hidden');
+        dom.fieldKey.classList.add('hidden');
+        dom.fieldSleep.classList.add('hidden');
+
+        if (type === 'key') {
+          dom.fieldKey.classList.remove('hidden');
+        } else if (type === 'sleep') {
+          dom.fieldSleep.classList.remove('hidden');
+        } else {
+          dom.fieldCoords.classList.remove('hidden');
+        }
+      }
+
+      // Adiciona ação manual
+      dom.manualForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const type = dom.manualType.value;
+
+        if (type === 'sleep') {
+          const ms = Math.max(1, parseInt(dom.manualSleep.value, 10) || 500);
+          state.actions.push({ id: crypto.randomUUID(), type: 'sleep', ms });
+        } else if (type === 'key') {
+          const key = (dom.manualKey.value || '').trim();
+          if (!key) {
+            showToast('Digite o nome da tecla que deseja pressionar.', 'warning');
+            return;
+          }
+          state.actions.push({ id: crypto.randomUUID(), type: 'key', key });
+        } else {
+          const x = parseInt(dom.manualX.value, 10) || 0;
+          const y = parseInt(dom.manualY.value, 10) || 0;
+          state.actions.push({ id: crypto.randomUUID(), type, x, y });
+
+          const nx = Math.max(0, Math.min(1, x / state.screenWidth));
+          const ny = Math.max(0, Math.min(1, y / state.screenHeight));
+          state.visualTrail.push({ nx, ny });
+          if (type !== 'move') {
+            const btn = type === 'rightClick' ? 'right' : (type === 'middleClick' ? 'middle' : 'left');
+            state.visualClicks.push({ nx, ny, button: btn });
+          }
+        }
+
+        drawCanvas();
+        renderAll();
+        showToast('Ação adicionada à sequência!', 'success');
+      });
+
+      // Botões rápidos preenchem e focam no formulário manual
+      document.querySelectorAll('[data-quick-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-quick-action');
+          dom.manualType.value = action;
+          updateManualFormFields();
+          if (action === 'key') dom.manualKey.focus();
+          else if (action === 'sleep') dom.manualSleep.focus();
+          else dom.manualX.focus();
+        });
+      });
+
+      dom.presetKeys.addEventListener('change', () => {
+        if (dom.presetKeys.value) {
+          dom.manualKey.value = dom.presetKeys.value;
+          dom.presetKeys.value = '';
+        }
+      });
+
+      // Simplifica movimentos intermediários mantendo apenas o movimento imediatamente anterior a cliques/pausas
+      function optimizeActions() {
+        if (state.actions.length === 0) return;
+        const simplified = [];
+        for (let i = 0; i < state.actions.length; i++) {
+          const curr = state.actions[i];
+          const next = state.actions[i + 1];
+          // Se o item atual é 'move' e o próximo também é 'move' (ou sleep seguido de move), descartamos o redundante
+          if (curr.type === 'move' && next && (next.type === 'move' || next.type === 'sleep')) {
+            continue;
+          }
+          // Mescla sleeps consecutivos
+          if (curr.type === 'sleep' && simplified.length > 0 && simplified[simplified.length - 1].type === 'sleep') {
+            simplified[simplified.length - 1].ms += curr.ms;
+            continue;
+          }
+          simplified.push(curr);
+        }
+        const removed = state.actions.length - simplified.length;
+        state.actions = simplified;
+        renderAll();
+        showToast(removed > 0 ? `${removed} passos redundantes removidos!` : 'A sequência já está otimizada.', 'info');
+      }
+
+      // Renderiza a lista interativa de ações
+      function renderActionsList() {
+        dom.actionsCount.textContent = state.actions.length;
+
+        if (state.actions.length === 0) {
+          dom.actionsList.innerHTML = `
+            <div class="text-center py-8 px-4 border border-dashed border-slate-800 rounded-xl text-xs text-slate-500">
+              Nenhuma ação gravada ainda.<br>
+              Clique em <strong class="text-rose-400">Gravar Movimentos/Cliques</strong> ou adicione ações manualmente.
+            </div>
+          `;
+          return;
+        }
+
+        const labels = {
+          leftClick: { name: 'Clique Esquerdo', badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+          rightClick: { name: 'Clique Direito', badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+          middleClick: { name: 'Clique Meio', badge: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
+          doubleClick: { name: 'Duplo Clique', badge: 'bg-teal-500/15 text-teal-400 border-teal-500/30' },
+          move: { name: 'Mover Mouse', badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' },
+          key: { name: 'Tecla', badge: 'bg-purple-500/15 text-purple-400 border-purple-500/30' },
+          sleep: { name: 'Pausa (Sleep)', badge: 'bg-slate-800 text-slate-300 border-slate-700' }
+        };
+
+        dom.actionsList.innerHTML = state.actions.map((act, index) => {
+          const meta = labels[act.type] || { name: act.type, badge: 'bg-slate-800 text-slate-300' };
+          let detailHtml = '';
+
+          if (act.type === 'sleep') {
+            detailHtml = `
+              <input type="number" min="1" value="${act.ms}" data-edit-id="${act.id}" data-field="ms"
+                class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+              <span class="text-[11px] text-slate-400">ms</span>
+            `;
+          } else if (act.type === 'key') {
+            detailHtml = `
+              <input type="text" value="${escapeHtml(act.key)}" data-edit-id="${act.id}" data-field="key"
+                class="w-24 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono text-purple-300 focus:outline-none focus:border-emerald-500">
+            `;
+          } else {
+            detailHtml = `
+              <span class="text-[11px] text-slate-500">X:</span>
+              <input type="number" value="${act.x}" data-edit-id="${act.id}" data-field="x"
+                class="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+              <span class="text-[11px] text-slate-500">Y:</span>
+              <input type="number" value="${act.y}" data-edit-id="${act.id}" data-field="y"
+                class="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+            `;
+          }
+
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-950/90 border border-slate-800/90 hover:border-slate-700 rounded-xl px-3 py-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-mono text-slate-500 w-5">${index + 1}.</span>
+                <span class="px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap ${meta.badge}">
+                  ${meta.name}
+                </span>
+                <div class="flex items-center gap-1.5">
+                  ${detailHtml}
+                </div>
+              </div>
+              <button type="button" data-delete-id="${act.id}" title="Remover ação"
+                class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Delegação de eventos para edição inline e exclusão na lista de ações
+      dom.actionsList.addEventListener('change', (e) => {
+        const input = e.target.closest('[data-edit-id]');
+        if (!input) return;
+        const id = input.getAttribute('data-edit-id');
+        const field = input.getAttribute('data-field');
+        const act = state.actions.find((a) => a.id === id);
+        if (!act) return;
+
+        if (field === 'key') {
+          act.key = input.value.trim() || 'Enter';
+        } else {
+          act[field] = Math.max(0, parseInt(input.value, 10) || 0);
+        }
+        renderAhkCode();
+      });
+
+      dom.actionsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-delete-id]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-delete-id');
+        state.actions = state.actions.filter((a) => a.id !== id);
+        renderAll();
+      });
+
+      // Formata tecla para sintaxe do AutoHotkey (ex: Enter -> {Enter})
+      function formatAhkKey(rawKey) {
+        const specialKeys = [
+          'Enter', 'Space', 'Tab', 'Escape', 'Esc', 'Backspace', 'Delete', 'Insert',
+          'Home', 'End', 'PgUp', 'PgDn', 'Up', 'Down', 'Left', 'Right',
+          'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
+          'LShift', 'RShift', 'LCtrl', 'RCtrl', 'LAlt', 'RAlt', 'CapsLock'
+        ];
+        const found = specialKeys.find((k) => k.toLowerCase() === rawKey.toLowerCase());
+        if (found) return `{${found}}`;
+        return rawKey;
+      }
+
+      // Gera o código completo do AutoHotkey (v2 ou v1)
+      function generateAhkScript() {
+        const version = dom.cfgVersion.value;
+        const startHotkey = dom.cfgStartHotkey.value;
+        const stopHotkey = dom.cfgStopHotkey.value;
+        const loopMode = dom.cfgLoopMode.value;
+        const loopCount = Math.max(2, parseInt(dom.cfgLoopCount.value, 10) || 5);
+        const speed = parseFloat(dom.cfgSpeed.value) || 1;
+
+        const lines = [];
+        lines.push('; ====================================================');
+        lines.push('; Script gerado pelo Gerador de Macro AHK (Web)');
+        lines.push(`; Resolução alvo: ${state.screenWidth}x${state.screenHeight}`);
+        lines.push(`; Iniciar macro: ${startHotkey} | Parar/Sair: ${stopHotkey}`);
+        lines.push('; ====================================================');
+
+        if (version === 'v2') {
+          lines.push('#Requires AutoHotkey v2.0');
+          lines.push('#SingleInstance Force');
+          lines.push('CoordMode("Mouse", "Screen")');
+          lines.push('SetMouseDelay(10)');
+          lines.push('');
+          lines.push(`${startHotkey}::`);
+          lines.push('{');
+
+          const indent = loopMode !== '1' ? '        ' : '    ';
+          if (loopMode === 'infinite') {
+            lines.push('    Loop');
+            lines.push('    {');
+          } else if (loopMode === 'custom') {
+            lines.push(`    Loop ${loopCount}`);
+            lines.push('    {');
+          }
+
+          if (state.actions.length === 0) {
+            lines.push(`${indent}; Nenhuma ação gravada ainda. Adicione cliques ou movimentos.`);
+            lines.push(`${indent}MouseMove(500, 500, 2)`);
+            lines.push(`${indent}Click("Left")`);
+          } else {
+            state.actions.forEach((act) => {
+              if (act.type === 'sleep') {
+                const adjustedMs = Math.max(1, Math.round(act.ms / speed));
+                lines.push(`${indent}Sleep(${adjustedMs})`);
+              } else if (act.type === 'move') {
+                lines.push(`${indent}MouseMove(${act.x}, ${act.y}, 0)`);
+              } else if (act.type === 'leftClick') {
+                lines.push(`${indent}Click(${act.x}, ${act.y}, "Left")`);
+              } else if (act.type === 'rightClick') {
+                lines.push(`${indent}Click(${act.x}, ${act.y}, "Right")`);
+              } else if (act.type === 'middleClick') {
+                lines.push(`${indent}Click(${act.x}, ${act.y}, "Middle")`);
+              } else if (act.type === 'doubleClick') {
+                lines.push(`${indent}Click(${act.x}, ${act.y}, 2)`);
+              } else if (act.type === 'key') {
+                const formattedKey = formatAhkKey(act.key).replace(/"/g, '""');
+                lines.push(`${indent}Send("${formattedKey}")`);
+              }
+            });
+          }
+
+          if (loopMode !== '1') {
+            lines.push('    }');
+          }
+          lines.push('}');
+          lines.push('');
+          lines.push('; Tecla de emergência para encerrar o script imediatamente');
+          lines.push(`${stopHotkey}::ExitApp()`);
+
+        } else {
+          // AutoHotkey v1.1 (Clássico)
+          lines.push('#NoEnv');
+          lines.push('#SingleInstance, Force');
+          lines.push('SendMode, Input');
+          lines.push('CoordMode, Mouse, Screen');
+          lines.push('SetMouseDelay, 10');
+          lines.push('');
+          lines.push(`${startHotkey}::`);
+
+          const indent = loopMode !== '1' ? '    ' : '';
+          if (loopMode === 'infinite') {
+            lines.push('Loop');
+            lines.push('{');
+          } else if (loopMode === 'custom') {
+            lines.push(`Loop, ${loopCount}`);
+            lines.push('{');
+          }
+
+          if (state.actions.length === 0) {
+            lines.push(`${indent}; Nenhuma ação gravada ainda.`);
+            lines.push(`${indent}MouseMove, 500, 500, 2`);
+            lines.push(`${indent}Click, Left`);
+          } else {
+            state.actions.forEach((act) => {
+              if (act.type === 'sleep') {
+                const adjustedMs = Math.max(1, Math.round(act.ms / speed));
+                lines.push(`${indent}Sleep, ${adjustedMs}`);
+              } else if (act.type === 'move') {
+                lines.push(`${indent}MouseMove, ${act.x}, ${act.y}, 0`);
+              } else if (act.type === 'leftClick') {
+                lines.push(`${indent}Click, ${act.x}, ${act.y}, Left`);
+              } else if (act.type === 'rightClick') {
+                lines.push(`${indent}Click, ${act.x}, ${act.y}, Right`);
+              } else if (act.type === 'middleClick') {
+                lines.push(`${indent}Click, ${act.x}, ${act.y}, Middle`);
+              } else if (act.type === 'doubleClick') {
+                lines.push(`${indent}Click, ${act.x}, ${act.y}, 2`);
+              } else if (act.type === 'key') {
+                const formattedKey = formatAhkKey(act.key);
+                lines.push(`${indent}Send, ${formattedKey}`);
+              }
+            });
+          }
+
+          if (loopMode !== '1') {
+            lines.push('}');
+          }
+          lines.push('return');
+          lines.push('');
+          lines.push('; Tecla de emergência para encerrar o script imediatamente');
+          lines.push(`${stopHotkey}::ExitApp`);
+        }
+
+        return lines.join('\n');
+      }
+
+      function renderAhkCode() {
+        dom.ahkCodePreview.textContent = generateAhkScript();
+      }
+
+      function renderAll() {
+        renderActionsList();
+        renderAhkCode();
+      }
+
+      // Download direto do arquivo meu_macro.ahk usando Blob
+      function downloadAhkFile() {
+        const scriptContent = generateAhkScript();
+        // Adiciona BOM UTF-8 (\uFEFF) para o AutoHotkey ler acentos em comentários sem erro
+        const blob = new Blob(['\uFEFF' + scriptContent], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'meu_macro.ahk';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast('Arquivo "meu_macro.ahk" baixado! Dê dois cliques nele no Windows.', 'success');
+      }
+
+      // Cópia segura para área de transferência usando textarea + execCommand('copy')
+      function copyAhkCode() {
+        const code = generateAhkScript();
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = code;
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.opacity = '0';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+
+        try {
+          document.execCommand('copy');
+          showToast('Código AHK copiado para a área de transferência!', 'success');
+        } catch (err) {
+          showToast('Não foi possível copiar automaticamente. Selecione o texto acima.', 'error');
+        } finally {
+          document.body.removeChild(tempTextarea);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Listeners de Configuração e Controles
+      dom.screenWidth.addEventListener('change', () => {
+        state.screenWidth = Math.max(320, parseInt(dom.screenWidth.value, 10) || 1920);
+        resizeCanvas();
+        renderAhkCode();
+      });
+
+      dom.screenHeight.addEventListener('change', () => {
+        state.screenHeight = Math.max(240, parseInt(dom.screenHeight.value, 10) || 1080);
+        resizeCanvas();
+        renderAhkCode();
+      });
+
+      dom.btnDetectRes.addEventListener('click', () => detectScreenResolution(true));
+      dom.btnModeBrowser.addEventListener('click', () => setCaptureMode('browser'));
+      dom.btnModePc.addEventListener('click', () => setCaptureMode('pc'));
+      dom.btnSwitchShare.addEventListener('click', () => {
+        setCaptureMode('pc');
+        startScreenSharing();
+      });
+      dom.btnStopShare.addEventListener('click', () => stopScreenSharing(true));
+      dom.btnStartRecord.addEventListener('click', startRecording);
+      dom.btnStopRecord.addEventListener('click', stopRecording);
+      dom.btnPreviewReplay.addEventListener('click', runVisualReplay);
+
+      dom.btnClearCanvasVisual.addEventListener('click', () => {
+        state.visualTrail = [];
+        state.visualClicks = [];
+        drawCanvas();
+      });
+
+      dom.manualType.addEventListener('change', updateManualFormFields);
+
+      dom.cfgVersion.addEventListener('change', renderAhkCode);
+      dom.cfgStartHotkey.addEventListener('change', renderAhkCode);
+      dom.cfgStopHotkey.addEventListener('change', renderAhkCode);
+
+      dom.cfgLoopMode.addEventListener('change', () => {
+        if (dom.cfgLoopMode.value === 'custom') {
+          dom.cfgLoopCount.classList.remove('hidden');
+        } else {
+          dom.cfgLoopCount.classList.add('hidden');
+        }
+        renderAhkCode();
+      });
+      dom.cfgLoopCount.addEventListener('change', renderAhkCode);
+
+      dom.cfgSpeed.addEventListener('input', () => {
+        const val = parseFloat(dom.cfgSpeed.value);
+        dom.cfgSpeedLabel.textContent = `${val.toFixed(2).replace(/\.00$/, '.0')}x`;
+        renderAhkCode();
+      });
+
+      dom.btnOptimizeMoves.addEventListener('click', optimizeActions);
+
+      dom.btnClearActions.addEventListener('click', () => {
+        state.actions = [];
+        state.visualTrail = [];
+        state.visualClicks = [];
+        drawCanvas();
+        renderAll();
+        showToast('Lista de ações e painel limpos.', 'info');
+      });
+
+      dom.btnCopyCode.addEventListener('click', copyAhkCode);
+      dom.btnDownloadTop.addEventListener('click', downloadAhkFile);
+      dom.btnDownloadBottom.addEventListener('click', downloadAhkFile);
+
+      // Modal de Ajuda
+      dom.btnHelpModal.addEventListener('click', () => dom.helpModal.classList.remove('hidden'));
+      dom.btnCloseModal.addEventListener('click', () => dom.helpModal.classList.add('hidden'));
+      dom.btnOkModal.addEventListener('click', () => dom.helpModal.classList.add('hidden'));
+      dom.helpModal.addEventListener('click', (e) => {
+        if (e.target === dom.helpModal) dom.helpModal.classList.add('hidden');
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Inicialização
+      detectScreenResolution(false);
+      updateManualFormFields();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
