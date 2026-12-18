@@ -60,30 +60,43 @@
       background: radial-gradient(circle at center, transparent 58%, rgba(2, 6, 14, 0.48) 100%);
     }
 
-    /* Apenas o cano em 1ª pessoa saindo de baixo para o centro */
+    /* Arma em 1ª pessoa mirando para frente, centralizada na parte de baixo */
     #weapon-view {
       position: fixed;
       left: 50%;
-      bottom: calc(52px + env(safe-area-inset-bottom));
+      bottom: calc(46px + env(safe-area-inset-bottom));
       z-index: 5;
-      width: min(210px, 28vw);
+      width: min(360px, 52vw);
       transform: translateX(-50%) translateY(0) scale(1);
       transform-origin: 50% 100%;
       pointer-events: none;
-      opacity: 0.92;
-      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.75));
+      opacity: 0.96;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.78));
       transition: transform 85ms cubic-bezier(0.15, 0.9, 0.3, 1);
     }
 
     #weapon-view.recoil {
-      transform: translateX(-50%) translateY(18px) scale(0.95);
+      transform: translateX(-50%) translateY(20px) scale(0.95);
       filter: drop-shadow(0 0 22px rgba(255, 88, 126, 0.85));
     }
 
-    #weapon-view svg {
+    #weapon-view img {
       display: block;
       width: 100%;
       height: auto;
+      background: transparent;
+    }
+
+    #muzzle-flash {
+      position: absolute;
+      left: 50%;
+      top: 18%;
+      width: 140px;
+      height: 90px;
+      transform: translateX(-50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 60ms ease;
     }
 
     .hud-left {
@@ -413,48 +426,12 @@
   <canvas id="ar-canvas"></canvas>
   <div class="visor-vignette"></div>
 
-  <!-- Apenas o cano em perspectiva frontal apontando para o inimigo -->
+  <!-- Arma em 1ª pessoa com fundo transparente na parte inferior central -->
   <div id="weapon-view" aria-hidden="true">
-    <svg viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="barrelGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#171d26" />
-          <stop offset="35%" stop-color="#4e5b6e" />
-          <stop offset="55%" stop-color="#9fb0c4" />
-          <stop offset="80%" stop-color="#2c3542" />
-          <stop offset="100%" stop-color="#12171f" />
-        </linearGradient>
-        <radialGradient id="muzzleGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#6ef3ff" stop-opacity="0.95" />
-          <stop offset="55%" stop-color="#05080d" stop-opacity="0.95" />
-          <stop offset="100%" stop-color="#c89d54" stop-opacity="1" />
-        </radialGradient>
-      </defs>
-
-      <!-- Sombra de profundidade sob o cano -->
-      <ellipse cx="120" cy="204" rx="56" ry="12" fill="rgba(0,0,0,0.45)" />
-
-      <!-- Trilho superior + faixa tática vermelha/branca -->
-      <rect x="92" y="138" width="56" height="68" rx="10" fill="#1b212a" stroke="#3c4654" stroke-width="2" />
-      <rect x="96" y="164" width="48" height="8" rx="2" fill="#e8eef5" opacity="0.85" />
-      <rect x="96" y="172" width="48" height="6" rx="1" fill="#d92b4b" />
-
-      <!-- Cano principal em perspectiva frontal -->
-      <path d="M74 52 C74 34, 166 34, 166 52 L176 218 L64 218 Z" fill="url(#barrelGrad)" stroke="#c89d54" stroke-width="2.5" />
-
-      <!-- Anel da boca do cano -->
-      <ellipse cx="120" cy="52" rx="46" ry="16" fill="#2a323e" stroke="#c89d54" stroke-width="3.5" />
-      <ellipse cx="120" cy="52" rx="33" ry="11" fill="url(#muzzleGlow)" />
-
-      <!-- Massa de mira frontal limpa -->
-      <rect x="116" y="20" width="8" height="24" rx="2" fill="#c89d54" />
-      <circle cx="120" cy="24" r="3" fill="#5cff9d" />
-
-      <!-- Flash de disparo (aparece só no recuo) -->
-      <g id="muzzle-flash" opacity="0">
-        <polygon points="120,4 134,36 168,26 144,52 170,74 134,68 120,96 106,68 70,74 96,52 72,26 106,36" fill="#ff587e" />
-        <ellipse cx="120" cy="50" rx="26" ry="14" fill="#fff0a8" />
-      </g>
+    <img src="./arma-mira.png" alt="" />
+    <svg id="muzzle-flash" viewBox="0 0 180 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="90,4 104,36 138,26 114,52 140,74 104,68 90,96 76,68 40,74 66,52 42,26 76,36" fill="#ff587e" />
+      <ellipse cx="90" cy="50" rx="26" ry="14" fill="#fff0a8" />
     </svg>
   </div>
 
@@ -598,9 +575,9 @@
       weaponView.classList.remove('recoil');
       void weaponView.offsetWidth;
       weaponView.classList.add('recoil');
-      muzzleFlash.setAttribute('opacity', '1');
+      muzzleFlash.style.opacity = '1';
       setTimeout(() => {
-        muzzleFlash.setAttribute('opacity', '0');
+        muzzleFlash.style.opacity = '0';
         weaponView.classList.remove('recoil');
       }, 95);
     }
