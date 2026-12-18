@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#04070e" />
-  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
   <title>LIGHT WARS AR — Acerto em Pessoa</title>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
@@ -38,9 +41,7 @@
       background: #04070e;
     }
 
-    #vision-canvas {
-      display: none;
-    }
+    #vision-canvas { display: none; }
 
     #ar-canvas {
       position: fixed;
@@ -63,27 +64,25 @@
     #weapon-view {
       position: fixed;
       left: 50%;
-      bottom: calc(58px + env(safe-area-inset-bottom));
+      bottom: calc(56px + env(safe-area-inset-bottom));
       z-index: 5;
-      width: min(390px, 62vw);
+      width: min(370px, 58vw);
       transform: translateX(-50%) translateY(0) scale(1);
-      transform-origin: 50% 88%;
+      transform-origin: 50% 90%;
       pointer-events: none;
-      mix-blend-mode: screen;
-      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.72));
       transition: transform 90ms cubic-bezier(0.15, 0.9, 0.3, 1);
     }
 
     #weapon-view.recoil {
       transform: translateX(-50%) translateY(18px) scale(1.04) rotate(-1.5deg);
-      filter: drop-shadow(0 0 18px rgba(255, 88, 126, 0.55));
+      filter: drop-shadow(0 0 18px rgba(255, 88, 126, 0.65));
     }
 
-    #weapon-view img {
+    #weapon-view svg {
       display: block;
       width: 100%;
       height: auto;
-      object-fit: contain;
     }
 
     .hud-left {
@@ -188,9 +187,7 @@
       cursor: pointer;
     }
 
-    .ghost-btn:active {
-      background: rgba(110, 243, 255, 0.25);
-    }
+    .ghost-btn:active { background: rgba(110, 243, 255, 0.25); }
 
     .hp-dock {
       position: fixed;
@@ -237,17 +234,8 @@
       box-shadow: 0 0 10px rgba(92, 255, 157, 0.55);
       transition: width 0.2s ease, background 0.2s ease;
     }
-
-    .hp-fill.mid {
-      background: linear-gradient(90deg, #ff9f1c, #ffd166);
-      box-shadow: 0 0 10px rgba(255, 180, 40, 0.55);
-    }
-
-    .hp-fill.low {
-      background: linear-gradient(90deg, #ff2a5f, #ff7b9a);
-      box-shadow: 0 0 12px rgba(255, 42, 95, 0.75);
-      animation: hpPulse 0.7s infinite alternate;
-    }
+    .hp-fill.mid { background: linear-gradient(90deg, #ff9f1c, #ffd166); }
+    .hp-fill.low { background: linear-gradient(90deg, #ff2a5f, #ff7b9a); animation: hpPulse 0.7s infinite alternate; }
 
     @keyframes hpPulse {
       from { opacity: 0.75; }
@@ -270,11 +258,7 @@
       backdrop-filter: blur(5px);
     }
 
-    .ammo-num {
-      font-size: 18px;
-      font-weight: 800;
-      color: #6ef3ff;
-    }
+    .ammo-num { font-size: 18px; font-weight: 800; color: #6ef3ff; }
 
     #fire-btn {
       width: 82px;
@@ -290,11 +274,7 @@
       cursor: pointer;
       box-shadow: 0 0 20px rgba(255, 56, 100, 0.35);
     }
-
-    #fire-btn:active {
-      transform: scale(0.92);
-      background: rgba(255, 56, 100, 0.52);
-    }
+    #fire-btn:active { transform: scale(0.92); background: rgba(255, 56, 100, 0.52); }
 
     #crosshair {
       position: fixed;
@@ -314,7 +294,6 @@
       border-radius: 50%;
       transition: transform 0.1s ease, border-color 0.1s ease;
     }
-
     .ch-center {
       position: absolute;
       top: 50%;
@@ -325,7 +304,6 @@
       background: #6ef3ff;
       transform: translate(-50%, -50%);
     }
-
     .ch-tag {
       position: absolute;
       top: calc(100% + 5px);
@@ -338,12 +316,7 @@
       white-space: nowrap;
       opacity: 0;
     }
-
-    #crosshair.locked .ch-circle {
-      border-color: #5cff9d;
-      transform: scale(0.84);
-      box-shadow: 0 0 14px rgba(92, 255, 157, 0.65);
-    }
+    #crosshair.locked .ch-circle { border-color: #5cff9d; transform: scale(0.84); box-shadow: 0 0 14px rgba(92, 255, 157, 0.65); }
     #crosshair.locked .ch-center { background: #5cff9d; }
     #crosshair.locked .ch-tag { opacity: 1; }
 
@@ -363,10 +336,7 @@
       display: none;
       pointer-events: none;
     }
-
-    @media (orientation: portrait) {
-      #rotate-hint { display: block; }
-    }
+    @media (orientation: portrait) { #rotate-hint { display: block; } }
 
     #gameover-box {
       position: fixed;
@@ -384,12 +354,7 @@
       flex-direction: column;
       gap: 10px;
     }
-
-    #gameover-box h2 {
-      font-size: 20px;
-      color: #ff7b9a;
-      letter-spacing: 1px;
-    }
+    #gameover-box h2 { font-size: 20px; color: #ff7b9a; letter-spacing: 1px; }
 
     #start-screen {
       position: fixed;
@@ -404,7 +369,6 @@
       padding: 24px;
       gap: 14px;
     }
-
     #start-screen h1 { font-size: 28px; letter-spacing: 2px; color: #6ef3ff; }
     #start-screen p { max-width: 380px; font-size: 13px; line-height: 1.5; color: rgba(224, 248, 255, 0.85); }
 
@@ -448,9 +412,26 @@
   <canvas id="ar-canvas"></canvas>
   <div class="visor-vignette"></div>
 
-  <!-- Arma central inferior apontando para o centro -->
+  <!-- Arma tática embutida (sempre visível, sem depender de arquivo externo) -->
   <div id="weapon-view" aria-hidden="true">
-    <img id="weapon-img" src="./arma.jpg" alt="Arma" />
+    <svg viewBox="0 0 640 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Mira circular -->
+      <ellipse cx="290" cy="48" rx="26" ry="34" stroke="#c89d54" stroke-width="6" fill="rgba(18,24,32,0.55)" />
+      <ellipse cx="290" cy="48" rx="14" ry="20" stroke="#6ef3ff" stroke-width="2" />
+      <!-- Corpo principal -->
+      <rect x="210" y="72" width="250" height="62" rx="24" fill="#1e242c" stroke="#c89d54" stroke-width="3" />
+      <!-- Cano apontando para o centro/esquerda -->
+      <rect x="85" y="88" width="135" height="18" rx="6" fill="#2d3540" />
+      <rect x="145" y="76" width="12" height="18" fill="#c89d54" />
+      <!-- Trilho e mira holográfica -->
+      <rect x="285" y="58" width="84" height="18" rx="4" fill="#262d36" stroke="#c89d54" stroke-width="2" />
+      <!-- Faixa vermelha e branca -->
+      <path d="M235 128 L445 128 L430 166 L220 166 Z" fill="#e8eef5" />
+      <path d="M231 138 L441 138 L436 150 L226 150 Z" fill="#d92b4b" />
+      <path d="M228 150 L436 150 L432 158 L224 158 Z" fill="#151920" />
+      <!-- Coronha/suporte inferior -->
+      <path d="M430 120 Q520 125 535 215 L485 220 Q475 165 415 152 Z" fill="#1a1f26" stroke="#5d6978" stroke-width="3" />
+    </svg>
   </div>
 
   <div id="rotate-hint">GIRE O CELULAR NA HORIZONTAL PARA MODO TÁTICO</div>
@@ -486,6 +467,7 @@
         <span id="ai-status">CARREGANDO DETECTOR...</span>
       </div>
       <div class="top-actions">
+        <button class="ghost-btn" id="install-btn" style="display:none;">INSTALAR</button>
         <button class="ghost-btn" id="update-btn">ATUALIZAR</button>
       </div>
     </div>
@@ -531,7 +513,7 @@
     const rCtx = radarCanvas.getContext('2d');
 
     const weaponView = document.getElementById('weapon-view');
-    const weaponImg = document.getElementById('weapon-img');
+    const installBtn = document.getElementById('install-btn');
 
     const startScreen = document.getElementById('start-screen');
     const startBtn = document.getElementById('start-btn');
@@ -554,6 +536,21 @@
     const aiDotEl = document.getElementById('ai-dot');
     const crosshair = document.getElementById('crosshair');
 
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
     let running = false;
     let score = 0, hits = 0, ammo = 15, maxAmmo = 15, reloading = false;
     let hp = 100;
@@ -571,11 +568,6 @@
     let lastFlashDamageAt = 0;
     let prevLuma = null;
     let prevLumaTime = 0;
-
-    // Fallback caso a imagem ./arma.jpg não exista no repositório
-    weaponImg.addEventListener('error', () => {
-      weaponView.style.display = 'none';
-    });
 
     function triggerWeaponRecoil() {
       weaponView.classList.remove('recoil');
@@ -631,16 +623,9 @@
     }
 
     function restartMatch() {
-      hp = maxHp;
-      ammo = maxAmmo;
-      score = 0;
-      hits = 0;
-      reloading = false;
-      hitCooldown = {};
-      prevLuma = null;
-      scoreEl.textContent = score;
-      hitsEl.textContent = hits;
-      ammoEl.textContent = ammo;
+      hp = maxHp; ammo = maxAmmo; score = 0; hits = 0; reloading = false;
+      hitCooldown = {}; prevLuma = null;
+      scoreEl.textContent = score; hitsEl.textContent = hits; ammoEl.textContent = ammo;
       reloadBtn.textContent = 'RECARREGAR';
       gameoverBox.style.display = 'none';
       syncHpBar();
@@ -694,18 +679,14 @@
 
     function checkIncomingFlash(now) {
       if (!running || torchBusy || now < ignoreFlashUntil || video.readyState < 2) return;
-      const vw = visionCanvas.width;
-      const vh = visionCanvas.height;
+      const vw = visionCanvas.width, vh = visionCanvas.height;
       vCtx.drawImage(video, 0, 0, vw, vh);
       const data = vCtx.getImageData(0, 0, vw, vh).data;
-
       let sum = 0;
-      const count = data.length / 4;
       for (let i = 0; i < data.length; i += 4) {
         sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
       }
-      const luma = sum / count;
-
+      const luma = sum / (data.length / 4);
       if (prevLuma !== null && now - prevLumaTime <= 280) {
         const delta = luma - prevLuma;
         if (delta >= 45 && now - lastFlashDamageAt >= 1200) {
@@ -747,24 +728,12 @@
           const scale = Math.max(cw / vw, ch / vh);
           const ox = (cw - vw * scale) / 2;
           const oy = (ch - vh * scale) / 2;
-
           people = preds
             .filter(p => p.class === 'person' && p.score >= 0.55)
             .map((p, i) => {
               const [x, y, w, h] = p.bbox;
-              const sx = x * scale + ox;
-              const sy = y * scale + oy;
-              const sw = w * scale;
-              const sh = h * scale;
-              return {
-                id: 'p_' + i,
-                x: sx,
-                y: sy,
-                w: sw,
-                h: sh,
-                score: p.score,
-                centerNormX: ((sx + sw / 2) / cw) - 0.5
-              };
+              const sx = x * scale + ox, sy = y * scale + oy, sw = w * scale, sh = h * scale;
+              return { id: 'p_' + i, x: sx, y: sy, w: sw, h: sh, score: p.score, centerNormX: ((sx + sw / 2) / cw) - 0.5 };
             });
         } catch {}
         detecting = false;
@@ -774,54 +743,35 @@
 
     function burst(x, y, color) {
       for (let i = 0; i < 16; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 2 + Math.random() * 5.5;
+        const ang = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 5.5;
         particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color });
       }
     }
-
-    function addPopup(x, y, text, color) {
-      popups.push({ x, y, text, color, life: 1 });
-    }
+    function addPopup(x, y, text, color) { popups.push({ x, y, text, color, life: 1 }); }
 
     function reload() {
       if (reloading || ammo === maxAmmo) return;
-      reloading = true;
-      sfxReload();
-      reloadBtn.textContent = '...';
-      setTimeout(() => {
-        ammo = maxAmmo;
-        ammoEl.textContent = ammo;
-        reloading = false;
-        reloadBtn.textContent = 'RECARREGAR';
-      }, 600);
+      reloading = true; sfxReload(); reloadBtn.textContent = '...';
+      setTimeout(() => { ammo = maxAmmo; ammoEl.textContent = ammo; reloading = false; reloadBtn.textContent = 'RECARREGAR'; }, 600);
     }
 
     function fire() {
       if (!running || reloading) return;
       initAudio();
       if (ammo <= 0) { reload(); return; }
-      ammo--;
-      ammoEl.textContent = ammo;
-      laserAlpha = 1;
-      triggerWeaponRecoil();
-      sfxShot();
+      ammo--; ammoEl.textContent = ammo;
+      laserAlpha = 1; triggerWeaponRecoil(); sfxShot();
       if (navigator.vibrate) navigator.vibrate(20);
 
-      const cx = arCanvas.width / 2;
-      const cy = arCanvas.height / 2;
-
+      const cx = arCanvas.width / 2, cy = arCanvas.height / 2;
       const hitPerson = people.find(p => cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h);
       if (hitPerson) {
         const now = performance.now();
         if (!hitCooldown[hitPerson.id] || now - hitCooldown[hitPerson.id] > 450) {
           hitCooldown[hitPerson.id] = now;
-          score += 100;
-          hits += 1;
-          scoreEl.textContent = score;
-          hitsEl.textContent = hits;
-          sfxHit();
-          pulseTorch();
+          score += 100; hits += 1;
+          scoreEl.textContent = score; hitsEl.textContent = hits;
+          sfxHit(); pulseTorch();
           if (navigator.vibrate) navigator.vibrate([35, 25, 45]);
           burst(cx, cy, '#5cff9d');
           addPopup(cx, cy - 30, 'ACERTOU! +100', '#5cff9d');
@@ -830,8 +780,7 @@
     }
 
     async function updateGame() {
-      updateBtn.textContent = 'ATUALIZANDO...';
-      updateBtn.disabled = true;
+      updateBtn.textContent = 'ATUALIZANDO...'; updateBtn.disabled = true;
       try {
         if ('caches' in window) {
           const keys = await caches.keys();
@@ -848,131 +797,74 @@
     }
 
     function drawRadar() {
-      const w = radarCanvas.width, h = radarCanvas.height;
-      const cx = w / 2, cy = h / 2, r = w / 2 - 5;
+      const w = radarCanvas.width, h = radarCanvas.height, cx = w / 2, cy = h / 2, r = w / 2 - 5;
       rCtx.clearRect(0, 0, w, h);
-
-      rCtx.strokeStyle = 'rgba(110, 243, 255, 0.25)';
-      rCtx.lineWidth = 1;
-      [0.45, 0.9].forEach(m => {
-        rCtx.beginPath();
-        rCtx.arc(cx, cy, r * m, 0, Math.PI * 2);
-        rCtx.stroke();
-      });
-
+      rCtx.strokeStyle = 'rgba(110, 243, 255, 0.25)'; rCtx.lineWidth = 1;
+      [0.45, 0.9].forEach(m => { rCtx.beginPath(); rCtx.arc(cx, cy, r * m, 0, Math.PI * 2); rCtx.stroke(); });
       rCtx.fillStyle = 'rgba(110, 243, 255, 0.12)';
-      rCtx.beginPath();
-      rCtx.moveTo(cx, cy);
-      rCtx.arc(cx, cy, r * 0.9, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
-      rCtx.closePath();
-      rCtx.fill();
-
+      rCtx.beginPath(); rCtx.moveTo(cx, cy); rCtx.arc(cx, cy, r * 0.9, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55); rCtx.closePath(); rCtx.fill();
       people.forEach(p => {
         const ang = p.centerNormX * 1.1;
         rCtx.fillStyle = '#5cff9d';
-        rCtx.beginPath();
-        rCtx.arc(cx + Math.sin(ang) * r * 0.58, cy - Math.cos(ang) * r * 0.58, 4.5, 0, Math.PI * 2);
-        rCtx.fill();
+        rCtx.beginPath(); rCtx.arc(cx + Math.sin(ang) * r * 0.58, cy - Math.cos(ang) * r * 0.58, 4.5, 0, Math.PI * 2); rCtx.fill();
       });
-
-      rCtx.fillStyle = '#ffffff';
-      rCtx.beginPath();
-      rCtx.arc(cx, cy, 3, 0, Math.PI * 2);
-      rCtx.fill();
+      rCtx.fillStyle = '#ffffff'; rCtx.beginPath(); rCtx.arc(cx, cy, 3, 0, Math.PI * 2); rCtx.fill();
     }
 
-    let last = performance.now();
-    let flashTimer = 0;
+    let last = performance.now(), flashTimer = 0;
     function frame(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
       flashTimer += dt;
-      if (flashTimer >= 0.08) {
-        flashTimer = 0;
-        checkIncomingFlash(now);
-      }
+      if (flashTimer >= 0.08) { flashTimer = 0; checkIncomingFlash(now); }
 
       ctx.clearRect(0, 0, arCanvas.width, arCanvas.height);
-      const cx = arCanvas.width / 2;
-      const cy = arCanvas.height / 2;
-
+      const cx = arCanvas.width / 2, cy = arCanvas.height / 2;
       let locked = false, lockId = null;
 
       people.forEach(p => {
         const isOnTarget = cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h;
-        if (isOnTarget) {
-          locked = true;
-          lockId = p.id;
-        }
+        if (isOnTarget) { locked = true; lockId = p.id; }
         const col = isOnTarget ? '#5cff9d' : 'rgba(110, 243, 255, 0.72)';
         const len = 14;
-
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isOnTarget ? 2.4 : 1.5;
-
+        ctx.strokeStyle = col; ctx.lineWidth = isOnTarget ? 2.4 : 1.5;
         ctx.beginPath();
         ctx.moveTo(p.x, p.y + len); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x + len, p.y);
         ctx.moveTo(p.x + p.w - len, p.y); ctx.lineTo(p.x + p.w, p.y); ctx.lineTo(p.x + p.w, p.y + len);
         ctx.moveTo(p.x, p.y + p.h - len); ctx.lineTo(p.x, p.y + p.h); ctx.lineTo(p.x + len, p.y + p.h);
         ctx.moveTo(p.x + p.w - len, p.y + p.h); ctx.lineTo(p.x + p.w, p.y + p.h); ctx.lineTo(p.x + p.w, p.y + p.h - len);
         ctx.stroke();
-
-        ctx.fillStyle = col;
-        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.fillStyle = col; ctx.font = '700 10px system-ui, sans-serif';
         ctx.fillText(isOnTarget ? 'PESSOA ALINHADA' : 'PESSOA', p.x + 4, Math.max(12, p.y - 5));
       });
 
       if (locked) {
         crosshair.classList.add('locked');
-        if (lockId !== lastLockedId) {
-          sfxLock();
-          if (navigator.vibrate) navigator.vibrate(12);
-          lastLockedId = lockId;
-        }
-      } else {
-        crosshair.classList.remove('locked');
-        lastLockedId = null;
-      }
+        if (lockId !== lastLockedId) { sfxLock(); if (navigator.vibrate) navigator.vibrate(12); lastLockedId = lockId; }
+      } else { crosshair.classList.remove('locked'); lastLockedId = null; }
 
       if (laserAlpha > 0) {
         const wRect = weaponView.getBoundingClientRect();
-        const muzzleX = wRect.left + wRect.width * 0.25;
+        const muzzleX = wRect.left + wRect.width * 0.22;
         const muzzleY = wRect.top + wRect.height * 0.36;
-
         ctx.strokeStyle = `rgba(255, 88, 126, ${laserAlpha * 0.85})`;
         ctx.lineWidth = 4 * laserAlpha;
-        ctx.beginPath();
-        ctx.moveTo(muzzleX, muzzleY);
-        ctx.lineTo(cx, cy);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(muzzleX, muzzleY); ctx.lineTo(cx, cy); ctx.stroke();
         laserAlpha = Math.max(0, laserAlpha - dt * 8);
       }
 
       for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx; pt.y += pt.vy; pt.life -= dt * 2.5;
+        const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life -= dt * 2.5;
         if (pt.life <= 0) { particles.splice(i, 1); continue; }
-        ctx.globalAlpha = pt.life;
-        ctx.fillStyle = pt.color;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = pt.life; ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       }
 
       for (let i = popups.length - 1; i >= 0; i--) {
-        const pp = popups[i];
-        pp.y -= dt * 38;
-        pp.life -= dt * 1.5;
+        const pp = popups[i]; pp.y -= dt * 38; pp.life -= dt * 1.5;
         if (pp.life <= 0) { popups.splice(i, 1); continue; }
-        ctx.globalAlpha = pp.life;
-        ctx.fillStyle = pp.color;
-        ctx.font = '800 18px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(pp.text, pp.x, pp.y);
-        ctx.textAlign = 'left';
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = pp.life; ctx.fillStyle = pp.color;
+        ctx.font = '800 18px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(pp.text, pp.x, pp.y); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
       }
 
       drawRadar();
@@ -986,20 +878,12 @@
     retryCamBtn.addEventListener('click', openRearCamera);
 
     startBtn.addEventListener('click', async () => {
-      initAudio();
-      startScreen.style.display = 'none';
-      running = true;
-      syncHpBar();
-      await openRearCamera();
-      loadPersonDetector();
-      detectPeople();
-      requestAnimationFrame(frame);
+      initAudio(); startScreen.style.display = 'none'; running = true; syncHpBar();
+      await openRearCamera(); loadPersonDetector(); detectPeople(); requestAnimationFrame(frame);
     });
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
     }
   </script>
 </body>
