@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -57,27 +57,31 @@
       inset: 0;
       z-index: 3;
       pointer-events: none;
-      background: radial-gradient(circle at center, transparent 58%, rgba(2, 6, 14, 0.48) 100%);
+      background: radial-gradient(circle at center, transparent 56%, rgba(2, 6, 14, 0.52) 100%);
     }
 
-    /* Arma em 1ª pessoa mirando para frente, centralizada na parte de baixo */
+    /* Arma em 1.ª pessoa no canto inferior direito */
     #weapon-view {
       position: fixed;
-      left: 50%;
-      bottom: calc(46px + env(safe-area-inset-bottom));
+      right: -24px;
+      bottom: max(-8px, calc(env(safe-area-inset-bottom) - 8px));
       z-index: 5;
-      width: min(360px, 52vw);
-      transform: translateX(-50%) translateY(0) scale(1);
-      transform-origin: 50% 100%;
+      width: min(440px, 56vw);
+      transform: translate3d(0, 0, 0) rotate(-7deg);
+      transform-origin: 85% 95%;
       pointer-events: none;
-      opacity: 0.96;
-      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.78));
-      transition: transform 85ms cubic-bezier(0.15, 0.9, 0.3, 1);
+      opacity: 0.98;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.78));
+      transition: transform 85ms cubic-bezier(0.15, 0.9, 0.3, 1), filter 85ms ease;
+    }
+
+    #weapon-view.alt-mode {
+      transform: translate3d(-12px, -6px, 0) rotate(-3deg) scale(1.04);
     }
 
     #weapon-view.recoil {
-      transform: translateX(-50%) translateY(20px) scale(0.95);
-      filter: drop-shadow(0 0 22px rgba(255, 88, 126, 0.85));
+      transform: translate3d(20px, 22px, 0) rotate(-11deg) scale(0.96);
+      filter: drop-shadow(0 0 24px rgba(255, 88, 126, 0.85));
     }
 
     #weapon-view img {
@@ -89,10 +93,10 @@
 
     #muzzle-flash {
       position: absolute;
-      left: 50%;
-      top: 18%;
-      width: 140px;
-      height: 90px;
+      left: 53%;
+      top: 16%;
+      width: 150px;
+      height: 95px;
       transform: translateX(-50%);
       opacity: 0;
       pointer-events: none;
@@ -125,8 +129,8 @@
     }
 
     .glass-pill {
-      background: rgba(8, 18, 32, 0.25);
-      border: 1px solid rgba(110, 243, 255, 0.25);
+      background: rgba(8, 18, 32, 0.28);
+      border: 1px solid rgba(110, 243, 255, 0.28);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       border-radius: 12px;
@@ -150,11 +154,66 @@
       margin-top: 2px;
     }
 
-    #radar-canvas {
-      width: 88px;
-      height: 88px;
+    .left-bottom {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .circle-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-circle-btn {
+      position: relative;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      background: rgba(6, 16, 28, 0.24);
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      background: rgba(8, 18, 32, 0.42);
+      backdrop-filter: blur(6px);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-circle-btn:active {
+      transform: scale(0.92);
+      background: rgba(110, 243, 255, 0.25);
+    }
+
+    .hud-circle-btn .badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #07111d;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 18px;
+      text-align: center;
+    }
+
+    #radar-canvas {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: rgba(6, 16, 28, 0.26);
       border: 1px solid rgba(110, 243, 255, 0.36);
       backdrop-filter: blur(4px);
     }
@@ -190,9 +249,9 @@
     }
 
     .ghost-btn {
-      background: rgba(10, 22, 38, 0.32);
-      border: 1px solid rgba(110, 243, 255, 0.32);
-      color: rgba(232, 251, 255, 0.9);
+      background: rgba(10, 22, 38, 0.38);
+      border: 1px solid rgba(110, 243, 255, 0.35);
+      color: rgba(232, 251, 255, 0.92);
       border-radius: 8px;
       padding: 5px 9px;
       font-size: 10px;
@@ -209,7 +268,7 @@
       bottom: max(10px, env(safe-area-inset-bottom));
       transform: translateX(-50%);
       z-index: 10;
-      width: min(260px, 42vw);
+      width: min(240px, 38vw);
       background: rgba(8, 18, 32, 0.28);
       border: 1px solid rgba(110, 243, 255, 0.28);
       backdrop-filter: blur(6px);
@@ -233,7 +292,7 @@
 
     .hp-track {
       width: 100%;
-      height: 9px;
+      height: 8px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.12);
       overflow: hidden;
@@ -256,17 +315,25 @@
       to { opacity: 1; }
     }
 
+    .right-mid-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
     .fire-cluster {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       pointer-events: auto;
     }
 
     .ammo-box {
       text-align: right;
-      background: rgba(8, 18, 32, 0.25);
-      border: 1px solid rgba(110, 243, 255, 0.25);
+      background: rgba(8, 18, 32, 0.32);
+      border: 1px solid rgba(110, 243, 255, 0.28);
       border-radius: 10px;
       padding: 6px 10px;
       backdrop-filter: blur(5px);
@@ -278,17 +345,17 @@
       width: 82px;
       height: 82px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 78, 118, 0.85);
-      background: rgba(255, 56, 100, 0.26);
+      border: 2px solid rgba(255, 78, 118, 0.9);
+      background: rgba(255, 56, 100, 0.32);
       backdrop-filter: blur(6px);
       color: #ffffff;
       font-size: 13px;
       font-weight: 800;
       letter-spacing: 1px;
       cursor: pointer;
-      box-shadow: 0 0 20px rgba(255, 56, 100, 0.35);
+      box-shadow: 0 0 20px rgba(255, 56, 100, 0.38);
     }
-    #fire-btn:active { transform: scale(0.92); background: rgba(255, 56, 100, 0.52); }
+    #fire-btn:active { transform: scale(0.92); background: rgba(255, 56, 100, 0.56); }
 
     #crosshair {
       position: fixed;
@@ -426,7 +493,7 @@
   <canvas id="ar-canvas"></canvas>
   <div class="visor-vignette"></div>
 
-  <!-- Arma em 1ª pessoa com fundo transparente na parte inferior central -->
+  <!-- Arma em 1.ª pessoa no canto inferior direito -->
   <div id="weapon-view" aria-hidden="true">
     <img src="./arma-mira.png" alt="" />
     <svg id="muzzle-flash" viewBox="0 0 180 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -435,7 +502,7 @@
     </svg>
   </div>
 
-  <div id="rotate-hint">GIRE O CELULAR NA HORIZONTAL PARA MODO TÁTICO</div>
+  <div id="rotate-hint">RODA O TELEMÓVEL NA HORIZONTAL PARA MODO TÁTICO</div>
 
   <div id="crosshair">
     <div class="ch-circle"></div>
@@ -448,7 +515,20 @@
       <div class="score-num" id="score">0</div>
       <div class="score-sub">PONTOS • ACERTOS <span id="hits">0</span></div>
     </div>
-    <canvas id="radar-canvas" width="110" height="110"></canvas>
+
+    <div class="left-bottom">
+      <canvas id="radar-canvas" width="110" height="110"></canvas>
+      <div class="circle-stack">
+        <button class="hud-circle-btn" id="emp-btn" title="Pulso de luz AR">
+          EMP
+          <span class="badge" id="emp-count">2</span>
+        </button>
+        <button class="hud-circle-btn" id="flash-btn" title="Granada de flash">
+          FLASH
+          <span class="badge" id="flash-count">2</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <div class="hp-dock">
@@ -465,12 +545,18 @@
     <div class="glass-pill">
       <div class="status-line">
         <span class="dot-status" id="ai-dot"></span>
-        <span id="ai-status">CARREGANDO DETECTOR...</span>
+        <span id="ai-status">A CARREGAR DETECTOR...</span>
       </div>
       <div class="top-actions">
         <button class="ghost-btn" id="install-btn" style="display:none;">INSTALAR</button>
         <button class="ghost-btn" id="update-btn">ATUALIZAR</button>
       </div>
+    </div>
+
+    <div class="right-mid-stack">
+      <button class="hud-circle-btn" id="mode-btn" title="Alternar cadência/ângulo">
+        <span id="mode-label">x1</span>
+      </button>
     </div>
 
     <div class="fire-cluster">
@@ -491,7 +577,7 @@
   </div>
 
   <div id="cam-modal">
-    <strong style="color:#ff7b9a;">Câmera bloqueada</strong>
+    <strong style="color:#ff7b9a;">Câmara bloqueada</strong>
     <div id="cam-err-text"></div>
     <button class="ghost-btn" id="retry-cam">TENTAR NOVAMENTE</button>
   </div>
@@ -499,7 +585,7 @@
   <div id="start-screen">
     <h1>LIGHT WARS AR</h1>
     <p>
-      Coloque o celular na <strong>horizontal</strong> e aponte a câmera traseira para uma <strong>pessoa</strong>. Acertos disparam pulso rápido de flash; clarões rápidos descontam <strong>10% de vida</strong>.
+      Coloca o telemóvel na <strong>horizontal</strong> e aponta a câmara traseira para uma <strong>pessoa</strong>. Acertos disparam pulso rápido de flash; clarões rápidos descontam <strong>10% de vida</strong>.
     </p>
     <button class="play-start" id="start-btn">INICIAR MISSÃO</button>
   </div>
@@ -521,6 +607,12 @@
     const startBtn = document.getElementById('start-btn');
     const fireBtn = document.getElementById('fire-btn');
     const reloadBtn = document.getElementById('reload-btn');
+    const empBtn = document.getElementById('emp-btn');
+    const flashBtn = document.getElementById('flash-btn');
+    const modeBtn = document.getElementById('mode-btn');
+    const modeLabel = document.getElementById('mode-label');
+    const empCountEl = document.getElementById('emp-count');
+    const flashCountEl = document.getElementById('flash-count');
     const updateBtn = document.getElementById('update-btn');
     const restartBtn = document.getElementById('restart-btn');
     const retryCamBtn = document.getElementById('retry-cam');
@@ -557,6 +649,8 @@
     let score = 0, hits = 0, ammo = 15, maxAmmo = 15, reloading = false;
     let hp = 100;
     const maxHp = 100;
+    let empCharges = 2, flashCharges = 2;
+    let burstMode = false;
     let laserAlpha = 0, lastLockedId = null;
 
     let model = null;
@@ -630,6 +724,9 @@
 
     function restartMatch() {
       hp = maxHp; ammo = maxAmmo; score = 0; hits = 0; reloading = false;
+      empCharges = 2; flashCharges = 2;
+      empCountEl.textContent = empCharges;
+      flashCountEl.textContent = flashCharges;
       hitCooldown = {}; prevLuma = null;
       scoreEl.textContent = score; hitsEl.textContent = hits; ammoEl.textContent = ammo;
       reloadBtn.textContent = 'RECARREGAR';
@@ -649,7 +746,7 @@
     async function openRearCamera() {
       camModal.style.display = 'none';
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        camErrText.textContent = 'Use HTTPS (GitHub Pages) para acessar a câmera.';
+        camErrText.textContent = 'Usa HTTPS (GitHub Pages) para aceder à câmara.';
         camModal.style.display = 'flex';
         return;
       }
@@ -701,7 +798,7 @@
           syncHpBar();
           sfxDamage();
           if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
-          addPopup(arCanvas.width / 2, arCanvas.height * 0.44 + 40, '-10% FLASH', '#ff587e');
+          addPopup(arCanvas.width / 2, arCanvas.height * 0.44 + 40, '-10%', '#ff587e');
         }
       }
       prevLuma = luma;
@@ -714,7 +811,7 @@
           aiStatusEl.textContent = 'SEM REDE PARA IA';
           return;
         }
-        aiStatusEl.textContent = 'INICIANDO IA...';
+        aiStatusEl.textContent = 'A INICIAR IA...';
         model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
         aiStatusEl.textContent = 'DETECTOR DE PESSOA ATIVO';
         aiDotEl.classList.add('ready');
@@ -761,6 +858,20 @@
       setTimeout(() => { ammo = maxAmmo; ammoEl.textContent = ammo; reloading = false; reloadBtn.textContent = 'RECARREGAR'; }, 600);
     }
 
+    function registerHit(person, cx, cy, baseDmg = 98) {
+      const now = performance.now();
+      if (!hitCooldown[person.id] || now - hitCooldown[person.id] > 380) {
+        hitCooldown[person.id] = now;
+        const dmg = burstMode ? Math.min(100, baseDmg + 2) : baseDmg;
+        score += 100; hits += 1;
+        scoreEl.textContent = score; hitsEl.textContent = hits;
+        sfxHit(); pulseTorch();
+        if (navigator.vibrate) navigator.vibrate([35, 25, 45]);
+        burst(cx, cy, '#5cff9d');
+        addPopup(person.x + person.w * 0.5, Math.max(36, person.y + person.h * 0.22), `${dmg}`, '#ffffff');
+      }
+    }
+
     function fire() {
       if (!running || reloading) return;
       initAudio();
@@ -772,21 +883,41 @@
       const cx = arCanvas.width / 2, cy = arCanvas.height * 0.44;
       const hitPerson = people.find(p => cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h);
       if (hitPerson) {
-        const now = performance.now();
-        if (!hitCooldown[hitPerson.id] || now - hitCooldown[hitPerson.id] > 450) {
-          hitCooldown[hitPerson.id] = now;
-          score += 100; hits += 1;
-          scoreEl.textContent = score; hitsEl.textContent = hits;
-          sfxHit(); pulseTorch();
-          if (navigator.vibrate) navigator.vibrate([35, 25, 45]);
-          burst(cx, cy, '#5cff9d');
-          addPopup(cx, cy - 30, 'ACERTOU! +100', '#5cff9d');
-        }
+        registerHit(hitPerson, cx, cy, 98);
       }
     }
 
+    function useEmp() {
+      if (!running || empCharges <= 0) return;
+      empCharges--;
+      empCountEl.textContent = empCharges;
+      initAudio();
+      sfxHit();
+      pulseTorch();
+      const cx = arCanvas.width / 2, cy = arCanvas.height * 0.44;
+      burst(cx, cy, '#6ef3ff');
+      people.forEach(p => registerHit(p, p.x + p.w * 0.5, p.y + p.h * 0.4, 95));
+    }
+
+    function useFlash() {
+      if (!running || flashCharges <= 0) return;
+      flashCharges--;
+      flashCountEl.textContent = flashCharges;
+      initAudio();
+      pulseTorch();
+      const cx = arCanvas.width / 2, cy = arCanvas.height * 0.44;
+      burst(cx, cy, '#ffd166');
+      addPopup(cx, cy - 20, 'FLASH AR', '#ffd166');
+    }
+
+    function toggleMode() {
+      burstMode = !burstMode;
+      modeLabel.textContent = burstMode ? 'x2' : 'x1';
+      weaponView.classList.toggle('alt-mode', burstMode);
+    }
+
     async function updateGame() {
-      updateBtn.textContent = 'ATUALIZANDO...'; updateBtn.disabled = true;
+      updateBtn.textContent = 'A ATUALIZAR...'; updateBtn.disabled = true;
       try {
         if ('caches' in window) {
           const keys = await caches.keys();
@@ -850,7 +981,7 @@
 
       if (laserAlpha > 0) {
         const wRect = weaponView.getBoundingClientRect();
-        const muzzleX = wRect.left + wRect.width * 0.5;
+        const muzzleX = wRect.left + wRect.width * 0.53;
         const muzzleY = wRect.top + wRect.height * 0.22;
         ctx.strokeStyle = `rgba(255, 88, 126, ${laserAlpha * 0.85})`;
         ctx.lineWidth = 4 * laserAlpha;
@@ -866,11 +997,18 @@
       }
 
       for (let i = popups.length - 1; i >= 0; i--) {
-        const pp = popups[i]; pp.y -= dt * 38; pp.life -= dt * 1.5;
+        const pp = popups[i]; pp.y -= dt * 42; pp.life -= dt * 1.4;
         if (pp.life <= 0) { popups.splice(i, 1); continue; }
-        ctx.globalAlpha = pp.life; ctx.fillStyle = pp.color;
-        ctx.font = '800 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(pp.text, pp.x, pp.y); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+        ctx.globalAlpha = pp.life;
+        ctx.font = '900 26px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeText(pp.text, pp.x, pp.y);
+        ctx.fillStyle = pp.color;
+        ctx.fillText(pp.text, pp.x, pp.y);
+        ctx.textAlign = 'left';
+        ctx.globalAlpha = 1;
       }
 
       drawRadar();
@@ -879,6 +1017,9 @@
 
     reloadBtn.addEventListener('click', reload);
     fireBtn.addEventListener('click', fire);
+    empBtn.addEventListener('click', useEmp);
+    flashBtn.addEventListener('click', useFlash);
+    modeBtn.addEventListener('click', toggleMode);
     updateBtn.addEventListener('click', updateGame);
     restartBtn.addEventListener('click', restartMatch);
     retryCamBtn.addEventListener('click', openRearCamera);
