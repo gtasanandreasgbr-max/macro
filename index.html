@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -60,7 +60,22 @@
       background: radial-gradient(circle at center, transparent 56%, rgba(2, 6, 14, 0.52) 100%);
     }
 
-    /* Arma em 1.ª pessoa no canto inferior direito */
+    /* Flash vermelho quando o jogador leva 10% de dano por clarão */
+    #damage-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, rgba(255, 42, 95, 0.14) 35%, rgba(255, 24, 72, 0.72) 100%);
+      transition: opacity 160ms ease-out;
+    }
+    #damage-flash.active {
+      opacity: 1;
+      transition: none;
+    }
+
+    /* Arma em 1ª pessoa no canto inferior direito */
     #weapon-view {
       position: fixed;
       right: -24px;
@@ -425,15 +440,15 @@
       left: 50%;
       transform: translate(-50%, -50%);
       z-index: 26;
-      background: rgba(14, 6, 12, 0.86);
-      border: 1px solid rgba(255, 88, 126, 0.75);
+      background: rgba(14, 6, 12, 0.9);
+      border: 1px solid rgba(255, 88, 126, 0.82);
       backdrop-filter: blur(8px);
       border-radius: 14px;
-      padding: 18px 24px;
+      padding: 18px 26px;
       text-align: center;
       display: none;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
     }
     #gameover-box h2 { font-size: 20px; color: #ff7b9a; letter-spacing: 1px; }
 
@@ -451,10 +466,17 @@
       gap: 14px;
     }
     #start-screen h1 { font-size: 28px; letter-spacing: 2px; color: #6ef3ff; }
-    #start-screen p { max-width: 380px; font-size: 13px; line-height: 1.5; color: rgba(224, 248, 255, 0.85); }
+    #start-screen p { max-width: 390px; font-size: 13px; line-height: 1.5; color: rgba(224, 248, 255, 0.85); }
+
+    .lobby-status {
+      font-size: 12px;
+      color: #ff9ab2;
+      min-height: 18px;
+      font-weight: 700;
+    }
 
     .play-start {
-      margin-top: 6px;
+      margin-top: 4px;
       padding: 14px 32px;
       border-radius: 999px;
       border: none;
@@ -491,9 +513,10 @@
   <video id="camera-video" autoplay playsinline muted></video>
   <canvas id="vision-canvas" width="64" height="48"></canvas>
   <canvas id="ar-canvas"></canvas>
+  <div id="damage-flash"></div>
   <div class="visor-vignette"></div>
 
-  <!-- Arma em 1.ª pessoa no canto inferior direito -->
+  <!-- Arma em 1ª pessoa no canto inferior direito -->
   <div id="weapon-view" aria-hidden="true">
     <img src="./arma-mira.png" alt="" />
     <svg id="muzzle-flash" viewBox="0 0 180 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -502,7 +525,7 @@
     </svg>
   </div>
 
-  <div id="rotate-hint">RODA O TELEMÓVEL NA HORIZONTAL PARA MODO TÁTICO</div>
+  <div id="rotate-hint">GIRE O CELULAR NA HORIZONTAL PARA MODO TÁTICO</div>
 
   <div id="crosshair">
     <div class="ch-circle"></div>
@@ -545,7 +568,7 @@
     <div class="glass-pill">
       <div class="status-line">
         <span class="dot-status" id="ai-dot"></span>
-        <span id="ai-status">A CARREGAR DETECTOR...</span>
+        <span id="ai-status">CARREGANDO DETECTOR...</span>
       </div>
       <div class="top-actions">
         <button class="ghost-btn" id="install-btn" style="display:none;">INSTALAR</button>
@@ -571,21 +594,22 @@
   </div>
 
   <div id="gameover-box">
-    <h2>SEM VIDA</h2>
-    <div style="font-size:12px;color:#d6f6ff;">Pontuação final: <strong id="final-score">0</strong></div>
-    <button class="ghost-btn" id="restart-btn">JOGAR NOVAMENTE</button>
+    <h2>ELIMINADO!</h2>
+    <div style="font-size:12px;color:#d6f6ff;">Pontuação: <strong id="final-score">0</strong></div>
+    <div style="font-size:11px;color:#ff9ab2;">Voltando para o lobby...</div>
   </div>
 
   <div id="cam-modal">
-    <strong style="color:#ff7b9a;">Câmara bloqueada</strong>
+    <strong style="color:#ff7b9a;">Câmera bloqueada</strong>
     <div id="cam-err-text"></div>
     <button class="ghost-btn" id="retry-cam">TENTAR NOVAMENTE</button>
   </div>
 
   <div id="start-screen">
     <h1>LIGHT WARS AR</h1>
+    <div class="lobby-status" id="lobby-status"></div>
     <p>
-      Coloca o telemóvel na <strong>horizontal</strong> e aponta a câmara traseira para uma <strong>pessoa</strong>. Acertos disparam pulso rápido de flash; clarões rápidos descontam <strong>10% de vida</strong>.
+      Quando você acerta, a luz pisca rápido. Quando o outro jogador te acerta com clarão, você perde <strong>10% de vida</strong> até zerar e voltar para o lobby.
     </p>
     <button class="play-start" id="start-btn">INICIAR MISSÃO</button>
   </div>
@@ -599,11 +623,13 @@
     const radarCanvas = document.getElementById('radar-canvas');
     const rCtx = radarCanvas.getContext('2d');
 
+    const damageFlash = document.getElementById('damage-flash');
     const weaponView = document.getElementById('weapon-view');
     const muzzleFlash = document.getElementById('muzzle-flash');
     const installBtn = document.getElementById('install-btn');
 
     const startScreen = document.getElementById('start-screen');
+    const lobbyStatus = document.getElementById('lobby-status');
     const startBtn = document.getElementById('start-btn');
     const fireBtn = document.getElementById('fire-btn');
     const reloadBtn = document.getElementById('reload-btn');
@@ -614,7 +640,6 @@
     const empCountEl = document.getElementById('emp-count');
     const flashCountEl = document.getElementById('flash-count');
     const updateBtn = document.getElementById('update-btn');
-    const restartBtn = document.getElementById('restart-btn');
     const retryCamBtn = document.getElementById('retry-cam');
     const camModal = document.getElementById('cam-modal');
     const camErrText = document.getElementById('cam-err-text');
@@ -646,9 +671,11 @@
     });
 
     let running = false;
+    let returningToLobby = false;
     let score = 0, hits = 0, ammo = 15, maxAmmo = 15, reloading = false;
     let hp = 100;
     const maxHp = 100;
+    const flashDamagePercent = 10;
     let empCharges = 2, flashCharges = 2;
     let burstMode = false;
     let laserAlpha = 0, lastLockedId = null;
@@ -674,6 +701,14 @@
         muzzleFlash.style.opacity = '0';
         weaponView.classList.remove('recoil');
       }, 95);
+    }
+
+    function triggerDamageFlash() {
+      damageFlash.classList.add('active');
+      clearTimeout(triggerDamageFlash._t);
+      triggerDamageFlash._t = setTimeout(() => {
+        damageFlash.classList.remove('active');
+      }, 180);
     }
 
     let actx = null;
@@ -705,6 +740,47 @@
     const sfxReload = () => tone(280, 640, 0.18, 'square', 0.14);
     const sfxDamage = () => tone(210, 70, 0.22, 'sawtooth', 0.3);
 
+    function resetMatchState() {
+      hp = maxHp;
+      ammo = maxAmmo;
+      score = 0;
+      hits = 0;
+      reloading = false;
+      empCharges = 2;
+      flashCharges = 2;
+      burstMode = false;
+      modeLabel.textContent = 'x1';
+      weaponView.classList.remove('alt-mode');
+      empCountEl.textContent = empCharges;
+      flashCountEl.textContent = flashCharges;
+      hitCooldown = {};
+      particles = [];
+      popups = [];
+      prevLuma = null;
+      prevLumaTime = 0;
+      scoreEl.textContent = score;
+      hitsEl.textContent = hits;
+      ammoEl.textContent = ammo;
+      reloadBtn.textContent = 'RECARREGAR';
+      syncHpBar();
+    }
+
+    function returnToLobby() {
+      if (returningToLobby) return;
+      returningToLobby = true;
+      running = false;
+      finalScoreEl.textContent = score;
+      gameoverBox.style.display = 'flex';
+
+      setTimeout(() => {
+        gameoverBox.style.display = 'none';
+        lobbyStatus.textContent = `Você foi eliminado (${score} pts). Pronto para outra partida!`;
+        resetMatchState();
+        startScreen.style.display = 'flex';
+        returningToLobby = false;
+      }, 1700);
+    }
+
     function syncHpBar() {
       hp = Math.max(0, Math.min(maxHp, hp));
       const pct = Math.round((hp / maxHp) * 100);
@@ -716,24 +792,8 @@
       else if (pct <= 50) hpFillEl.classList.add('mid');
 
       if (hp <= 0 && running) {
-        running = false;
-        finalScoreEl.textContent = score;
-        gameoverBox.style.display = 'flex';
+        returnToLobby();
       }
-    }
-
-    function restartMatch() {
-      hp = maxHp; ammo = maxAmmo; score = 0; hits = 0; reloading = false;
-      empCharges = 2; flashCharges = 2;
-      empCountEl.textContent = empCharges;
-      flashCountEl.textContent = flashCharges;
-      hitCooldown = {}; prevLuma = null;
-      scoreEl.textContent = score; hitsEl.textContent = hits; ammoEl.textContent = ammo;
-      reloadBtn.textContent = 'RECARREGAR';
-      gameoverBox.style.display = 'none';
-      syncHpBar();
-      running = true;
-      detectPeople();
     }
 
     function resize() {
@@ -746,7 +806,7 @@
     async function openRearCamera() {
       camModal.style.display = 'none';
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        camErrText.textContent = 'Usa HTTPS (GitHub Pages) para aceder à câmara.';
+        camErrText.textContent = 'Use HTTPS (GitHub Pages) para acessar a câmera.';
         camModal.style.display = 'flex';
         return;
       }
@@ -767,7 +827,7 @@
       const track = video.srcObject?.getVideoTracks?.()[0];
       if (!track?.applyConstraints || torchBusy) return;
       torchBusy = true;
-      ignoreFlashUntil = performance.now() + 450;
+      ignoreFlashUntil = performance.now() + 650;
       try {
         await track.applyConstraints({ advanced: [{ torch: true }] });
         await new Promise((r) => setTimeout(r, 85));
@@ -781,7 +841,7 @@
     }
 
     function checkIncomingFlash(now) {
-      if (!running || torchBusy || now < ignoreFlashUntil || video.readyState < 2) return;
+      if (!running || returningToLobby || torchBusy || now < ignoreFlashUntil || video.readyState < 2) return;
       const vw = visionCanvas.width, vh = visionCanvas.height;
       vCtx.drawImage(video, 0, 0, vw, vh);
       const data = vCtx.getImageData(0, 0, vw, vh).data;
@@ -790,15 +850,16 @@
         sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
       }
       const luma = sum / (data.length / 4);
-      if (prevLuma !== null && now - prevLumaTime <= 280) {
+      if (prevLuma !== null && now - prevLumaTime <= 320) {
         const delta = luma - prevLuma;
-        if (delta >= 45 && now - lastFlashDamageAt >= 1200) {
+        if (delta >= 42 && now - lastFlashDamageAt >= 900) {
           lastFlashDamageAt = now;
-          hp = Math.max(0, hp - 10);
+          hp = Math.max(0, hp - flashDamagePercent);
           syncHpBar();
+          triggerDamageFlash();
           sfxDamage();
-          if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
-          addPopup(arCanvas.width / 2, arCanvas.height * 0.44 + 40, '-10%', '#ff587e');
+          if (navigator.vibrate) navigator.vibrate([90, 40, 90]);
+          addPopup(arCanvas.width / 2, arCanvas.height * 0.44 + 40, `-${flashDamagePercent}%`, '#ff587e');
         }
       }
       prevLuma = luma;
@@ -806,12 +867,17 @@
     }
 
     async function loadPersonDetector() {
+      if (model) {
+        aiStatusEl.textContent = 'DETECTOR DE PESSOA ATIVO';
+        aiDotEl.classList.add('ready');
+        return;
+      }
       try {
         if (typeof cocoSsd === 'undefined') {
           aiStatusEl.textContent = 'SEM REDE PARA IA';
           return;
         }
-        aiStatusEl.textContent = 'A INICIAR IA...';
+        aiStatusEl.textContent = 'INICIANDO IA...';
         model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
         aiStatusEl.textContent = 'DETECTOR DE PESSOA ATIVO';
         aiDotEl.classList.add('ready');
@@ -917,7 +983,7 @@
     }
 
     async function updateGame() {
-      updateBtn.textContent = 'A ATUALIZAR...'; updateBtn.disabled = true;
+      updateBtn.textContent = 'ATUALIZANDO...'; updateBtn.disabled = true;
       try {
         if ('caches' in window) {
           const keys = await caches.keys();
@@ -948,7 +1014,7 @@
       rCtx.fillStyle = '#ffffff'; rCtx.beginPath(); rCtx.arc(cx, cy, 3, 0, Math.PI * 2); rCtx.fill();
     }
 
-    let last = performance.now(), flashTimer = 0;
+    let last = performance.now(), flashTimer = 0, loopStarted = false;
     function frame(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       flashTimer += dt;
@@ -1021,12 +1087,21 @@
     flashBtn.addEventListener('click', useFlash);
     modeBtn.addEventListener('click', toggleMode);
     updateBtn.addEventListener('click', updateGame);
-    restartBtn.addEventListener('click', restartMatch);
     retryCamBtn.addEventListener('click', openRearCamera);
 
     startBtn.addEventListener('click', async () => {
-      initAudio(); startScreen.style.display = 'none'; running = true; syncHpBar();
-      await openRearCamera(); loadPersonDetector(); detectPeople(); requestAnimationFrame(frame);
+      initAudio();
+      lobbyStatus.textContent = '';
+      resetMatchState();
+      startScreen.style.display = 'none';
+      running = true;
+      if (!video.srcObject) await openRearCamera();
+      loadPersonDetector();
+      detectPeople();
+      if (!loopStarted) {
+        loopStarted = true;
+        requestAnimationFrame(frame);
+      }
     });
 
     if ('serviceWorker' in navigator) {
